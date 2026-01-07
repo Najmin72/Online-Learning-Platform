@@ -1,0 +1,64 @@
+import mongoose from "mongoose";
+
+const courseSchema = new mongoose.Schema(
+    {
+        courseTitle: {
+            type: String,
+            required: true,
+        },
+        courseDescription: {
+            type: String,
+            required: true,
+        },
+        coursePrice: {
+            type: Number,
+            required: true,
+        },
+        discount: {
+            type: Number,
+            default: 0,
+        },
+        courseThumbnail: {
+            type: String,
+            required: true,
+        },
+        courseContent: [
+            {
+                chapterTitle: String,
+                chapterContent: [
+                    {
+                        lectureTitle: String,
+                        lectureUrl: String,
+                        lectureDuration: Number,
+                        lecturePreviewFree: Boolean,
+                    },
+                ],
+            },
+        ],
+        instructor: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "User",
+            required: true,
+        },
+        enrolledStudents: [
+            {
+                type: mongoose.Schema.Types.ObjectId,
+                ref: "User",
+            },
+        ],
+        courseRatings: [
+            {
+                userId: {
+                    type: mongoose.Schema.Types.ObjectId,
+                    ref: "User",
+                },
+                rating: Number,
+                comment: String,
+            },
+        ],
+    },
+    { timestamps: true }
+);
+
+const Course = mongoose.model("Course", courseSchema);
+export default Course;

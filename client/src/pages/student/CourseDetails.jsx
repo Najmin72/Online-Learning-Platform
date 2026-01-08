@@ -16,6 +16,8 @@ const CourseDetails = () => {
   const [isAlreadyEnrolled, setIsAlreadyEnrolled] = useState(false);
   const [playerData, setPlayerData] = useState(null)
   const [enrollLoading, setEnrollLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const {
     allCourses,
     calculateRating,
@@ -25,8 +27,46 @@ const CourseDetails = () => {
   } = useContext(AppContext);
 
   const fetchCourseData = async () => {
-    const findCourse = allCourses.find((course) => course._id === id);
-    setCourseData(findCourse);
+    try {
+      setLoading(true);
+      setError(null);
+      console.log("=== CourseDetails: Fetching course ===");
+      console.log("Course ID:", id);
+      console.log("All courses in context:", allCourses?.length || 0);
+      
+      // First try to find in allCourses from context
+      let findCourse = allCourses?.find((course) => course._id === id);
+      
+      // If not found in context, fetch directly from API
+      if (!findCourse && id) {
+        console.log("Course not found in context, fetching from API...");
+        try {
+          const response = await api.get(`/courses/${id}`);
+          console.log("API Response:", response.data);
+          if (response.data.success) {
+            findCourse = response.data.data;
+            console.log("✅ Course fetched from API:", findCourse?.courseTitle);
+          }
+        } catch (apiError) {
+          console.error("❌ API Error:", apiError.response?.data || apiError.message);
+          setError(apiError.response?.data?.message || "Failed to fetch course from server");
+        }
+      }
+      
+      if (findCourse) {
+        setCourseData(findCourse);
+        console.log("✅ Course data set successfully:", findCourse.courseTitle);
+      } else {
+        console.error("❌ Course not found with ID:", id);
+        setError("Course not found");
+      }
+    } catch (error) {
+      console.error("❌ Error in fetchCourseData:", error);
+      setError(error.message || "An error occurred while loading the course");
+    } finally {
+      setLoading(false);
+      console.log("=== CourseDetails: Fetch complete ===");
+    }
   };
 
   // Check if user is already enrolled
@@ -70,8 +110,10 @@ const CourseDetails = () => {
   };
 
   useEffect(() => {
-    fetchCourseData();
-  }, [allCourses]);
+    if (id) {
+      fetchCourseData();
+    }
+  }, [allCourses, id]);
 
   useEffect(() => {
     if (courseData && user) {
@@ -89,6 +131,16 @@ const CourseDetails = () => {
     } else {
       alert("Please enroll first to access course content");
     }
+  };
+
+  // Extract YouTube video ID from URL
+  const getYouTubeVideoId = (url) => {
+    if (!url) return null;
+    
+    // Handle different YouTube URL formats
+    const regExp = /^.*((youtu.be\/)|(v\/)|(\/u\/\w\/)|(embed\/)|(watch\?))\??v?=?([^#&?]*).*/;
+    const match = url.match(regExp);
+    return (match && match[7].length === 11) ? match[7] : null;
   };
 
   return courseData ? (
@@ -178,11 +230,17 @@ const CourseDetails = () => {
                           <div className="flex items-center justify-between w-full text-gray-800 text-xs md:text-base">
                             <p>{lecture.lectureTitle}</p>
                             <div className="flex gap-2">
-                              {lecture.lecturePreviewFree && (
-                                <p onClick={() => setPlayerData({
-                                  videoId: lecture.lectureUrl.split('/').pop()
-                                })}
-                                  className="text-blue-500 cursor-pointer">
+                              {lecture.lecturePreviewFree && lecture.lectureUrl && (
+                                <p 
+                                  onClick={() => {
+                                    const videoId = getYouTubeVideoId(lecture.lectureUrl);
+                                    if (videoId) {
+                                      setPlayerData({ videoId });
+                                    } else {
+                                      console.error("Invalid YouTube URL:", lecture.lectureUrl);
+                                    }
+                                  }}
+                                  className="text-blue-500 cursor-pointer hover:underline">
                                   Preview
                                 </p>
                               )}
@@ -220,9 +278,20 @@ const CourseDetails = () => {
         <div className="max-w-course-card z-10 shadow-custom-card rounded-t md:rounded-none overflow-hidden bg-white min-w-[300px] sm:min-w-[420px]">
 
           {
-            playerData ?
-              <YouTube videoId={playerData.videoId} opts={{ playerVars: { autoplay: 1 } }} iframeClassName="w-fu aspect-video" />
-              : <img src={courseData.courseThumbnail} alt="" />
+            playerData ? (
+              <div className="relative">
+                <YouTube videoId={playerData.videoId} opts={{ playerVars: { autoplay: 1 } }} iframeClassName="w-full aspect-video" />
+                <button
+                  onClick={() => setPlayerData(null)}
+                  className="absolute top-2 right-2 bg-black/70 text-white rounded-full p-2 hover:bg-black/90 transition"
+                  title="Close preview"
+                >
+                  <img src={assets.cross_icon} alt="close" className="w-4 h-4 invert" />
+                </button>
+              </div>
+            ) : (
+              <img src={courseData.courseThumbnail} alt="" />
+            )
           }
 
           <div className="p-5">
@@ -290,8 +359,49 @@ const CourseDetails = () => {
       </div>
       <Footer />
     </>
+  ) : loading ? (
+    <div className="min-h-screen flex items-center justify-center">
+      <div className="text-center">
+        <Loading />
+        <p className="text-sm text-gray-500 mt-4">Loading course details...</p>
+      </div>
+    </div>
+  ) : error ? (
+    <div className="min-h-screen flex flex-col items-center justify-center px-8">
+      <h2 className="text-2xl font-semibold text-red-600 mb-4">Error Loading Course</h2>
+      <p className="text-gray-600 mb-2">{error}</p>
+      <p className="text-sm text-gray-500 mb-6">Course ID: {id}</p>
+      <div className="flex gap-4">
+        <button
+          onClick={() => window.location.reload()}
+          className="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700"
+        >
+          Retry
+        </button>
+        <button
+          onClick={() => navigate('/course-list')}
+          className="bg-gray-600 text-white px-6 py-2 rounded hover:bg-gray-700"
+        >
+          Browse All Courses
+        </button>
+      </div>
+      <div className="mt-8 p-4 bg-gray-100 rounded max-w-2xl">
+        <p className="text-xs text-gray-600 mb-2">Debug Info:</p>
+        <p className="text-xs text-gray-500">Open browser console (F12) for detailed logs</p>
+      </div>
+    </div>
   ) : (
-    <Loading />
+    <div className="min-h-screen flex flex-col items-center justify-center px-8">
+      <h2 className="text-2xl font-semibold text-gray-800 mb-4">Course Not Found</h2>
+      <p className="text-gray-600 mb-2">The course you're looking for doesn't exist or has been removed.</p>
+      <p className="text-sm text-gray-500 mb-6">Course ID: {id}</p>
+      <button
+        onClick={() => navigate('/course-list')}
+        className="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700"
+      >
+        Browse All Courses
+      </button>
+    </div>
   );
 };
 

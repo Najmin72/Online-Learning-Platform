@@ -1,5 +1,4 @@
 import { createContext, useEffect, useState } from "react";
-import { dummyCourses } from "../assets/assets";
 import humanizeDuration from "humanize-duration";
 import api from "../utils/api";
 
@@ -43,21 +42,21 @@ export const AppContextProvider = (props) => {
 
   const fetchAllCourses = async () => {
     try {
-      // Try API first, fallback to dummy data
-      try {
-        const response = await api.get("/courses");
-        if (response.data.data && response.data.data.length > 0) {
-          setAllCourses(response.data.data);
-          return;
-        }
-      } catch (apiError) {
-        console.log("API courses not available, using dummy data");
+      console.log("Fetching courses from database...");
+      const response = await api.get("/courses");
+      console.log("API Response:", response.data);
+      
+      if (response.data.success && response.data.data) {
+        console.log(`✅ Loaded ${response.data.data.length} courses from database`);
+        setAllCourses(response.data.data);
+      } else {
+        console.warn("No courses found in database");
+        setAllCourses([]);
       }
-      // Fallback to dummy data
-      setAllCourses(dummyCourses);
     } catch (error) {
-      console.error("Error fetching courses:", error);
-      setAllCourses(dummyCourses);
+      console.error("❌ Error fetching courses from database:", error);
+      console.error("Error details:", error.response?.data || error.message);
+      setAllCourses([]);
     }
   };
 
@@ -100,16 +99,21 @@ export const AppContextProvider = (props) => {
 
   const fetchUserEnrolledCourses = async () => {
     if (!user) {
+      console.log("No user, clearing enrolled courses");
       setEnrolledCourses([]);
       return;
     }
     
     try {
+      console.log("Fetching enrolled courses for user:", user._id);
       const response = await api.get("/courses/user/enrollments");
+      console.log("Enrolled courses response:", response.data);
       if (response.data.success && response.data.data) {
         setEnrolledCourses(response.data.data);
+        console.log("Set enrolled courses:", response.data.data.length, "courses");
       } else {
         setEnrolledCourses([]);
+        console.log("No enrolled courses data in response");
       }
     } catch (error) {
       console.error("Error fetching enrolled courses:", error);
@@ -129,8 +133,11 @@ export const AppContextProvider = (props) => {
       fetchAllCourses();
       
       // Fetch enrolled courses if user is logged in
+      console.log("AppContext useEffect - user changed:", user ? user._id : "no user");
       if (user) {
         fetchUserEnrolledCourses();
+      } else {
+        setEnrolledCourses([]);
       }
     } catch (error) {
       console.error("Error initializing courses:", error);

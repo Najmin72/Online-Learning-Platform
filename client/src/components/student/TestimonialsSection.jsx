@@ -1,7 +1,32 @@
 import React from "react";
-import { assets, dummyTestimonial } from "../../assets/assets";
+import { assets } from "../../assets/assets";
 
 const TestimonialsSection = () => {
+  // Sample testimonials data
+  const testimonials = [
+    {
+      name: 'Sarah Johnson',
+      role: 'Software Developer',
+      image: assets.profile_img_1,
+      rating: 5,
+      feedback: 'This platform has completely transformed my learning experience. The courses are well-structured and the instructors are amazing!',
+    },
+    {
+      name: 'Michael Chen',
+      role: 'Data Scientist',
+      image: assets.profile_img_2,
+      rating: 5,
+      feedback: 'I\'ve learned so much from these courses. The practical approach and real-world projects helped me land my dream job!',
+    },
+    {
+      name: 'Emily Rodriguez',
+      role: 'Web Developer',
+      image: assets.profile_img_3,
+      rating: 5,
+      feedback: 'Excellent platform with high-quality content. The learning experience is smooth and the community support is incredible.',
+    },
+  ];
+
   return (
     <div className="pb-14 px-8 md:px-0">
       <h2 className="text-3xl font-medium text-gray-800">Testimonials</h2>
@@ -11,7 +36,7 @@ const TestimonialsSection = () => {
         lives
       </p>
       <div className="grid [grid-template-columns:repeat(auto-fit,minmax(250px,1fr))] gap-8 mt-14">
-        {dummyTestimonial.map((testimonial, index) => (
+        {testimonials.map((testimonial, index) => (
           <div
             key={index}
             className="text-sm text-left border border-gray-500/30 pb-6 rounded-lg bg-white shadow-[0px_4px_15px_0px] shadow-black/5 overflow-hidden"

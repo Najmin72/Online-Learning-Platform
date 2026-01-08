@@ -32,7 +32,7 @@ const Player = () => {
 
   const fetchProgress = async () => {
     try {
-      const response = await api.get(`/enrollment/progress/${courseId}`);
+      const response = await api.get(`/enrollments/progress/${courseId}`);
       if (response.data.success) {
         setProgress(response.data.data.progress);
         setCompletedLectures(response.data.data.progress.completedLectures || []);
@@ -53,7 +53,7 @@ const Player = () => {
     
     try {
       if (isCompleted) {
-        await api.post("/enrollment/mark-incomplete", {
+        await api.post("/enrollments/mark-incomplete", {
           courseId,
           chapterIndex,
           lectureIndex,
@@ -65,7 +65,7 @@ const Player = () => {
         );
         toast.success("Marked as incomplete");
       } else {
-        const response = await api.post("/enrollment/mark-complete", {
+        const response = await api.post("/enrollments/mark-complete", {
           courseId,
           chapterIndex,
           lectureIndex,

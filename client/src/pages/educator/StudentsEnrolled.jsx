@@ -16,7 +16,7 @@ const StudentsEnrolled = () => {
       // Fetch enrollments for each course
       for (const course of courses) {
         try {
-          const enrollResponse = await api.get(`/enrollment/students/${course._id}`);
+          const enrollResponse = await api.get(`/enrollments/students/${course._id}`);
           if (enrollResponse.data.success) {
             allEnrollments = [...allEnrollments, ...enrollResponse.data.data];
           }

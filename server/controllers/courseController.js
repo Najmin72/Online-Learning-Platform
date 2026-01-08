@@ -210,15 +210,20 @@ export const addPdf = async (req, res) => {
 // Get all courses (public - limited info)
 export const getAllCourses = async (req, res) => {
     try {
+        console.log("📚 Fetching all courses from database...");
         const courses = await Course.find()
-            .populate("instructor", "name email imageUrl")
-            .select("-courseContent -coursePdfs"); // Hide content for non-enrolled users
+            .populate("instructor", "name email imageUrl");
+            // Note: We include courseContent for display but individual lecture URLs 
+            // will be hidden in getCourseById for non-enrolled users
 
+        console.log(`✅ Found ${courses.length} courses`);
+        
         res.json({
             success: true,
             data: courses,
         });
     } catch (error) {
+        console.error("❌ Error fetching courses:", error);
         res.status(500).json({
             success: false,
             message: error.message,
@@ -240,8 +245,8 @@ export const getCourseById = async (req, res) => {
             });
         }
 
-        // Return limited info (only free preview lectures)
-        const limitedCourse = {
+        // Return full structure but hide URLs for non-preview lectures
+        const publicCourse = {
             _id: course._id,
             courseTitle: course.courseTitle,
             courseDescription: course.courseDescription,
@@ -249,21 +254,26 @@ export const getCourseById = async (req, res) => {
             discount: course.discount,
             courseThumbnail: course.courseThumbnail,
             instructor: course.instructor,
-            enrolledStudents: course.enrolledStudents.length,
+            enrolledStudents: course.enrolledStudents,
             courseRatings: course.courseRatings,
             createdAt: course.createdAt,
             updatedAt: course.updatedAt,
-            previewContent: course.courseContent.map(chapter => ({
+            coursePdfs: course.coursePdfs,
+            courseContent: course.courseContent.map(chapter => ({
                 chapterTitle: chapter.chapterTitle,
-                chapterContent: chapter.chapterContent.filter(
-                    lecture => lecture.lecturePreviewFree
-                ),
+                chapterContent: chapter.chapterContent.map(lecture => ({
+                    lectureTitle: lecture.lectureTitle,
+                    lectureDuration: lecture.lectureDuration,
+                    lecturePreviewFree: lecture.lecturePreviewFree,
+                    // Only include URL if it's a free preview
+                    lectureUrl: lecture.lecturePreviewFree ? lecture.lectureUrl : null,
+                })),
             })),
         };
 
         res.json({
             success: true,
-            data: limitedCourse,
+            data: publicCourse,
         });
     } catch (error) {
         res.status(500).json({

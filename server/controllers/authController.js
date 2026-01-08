@@ -181,3 +181,78 @@ export const getCurrentUser = async (req, res) => {
     });
   }
 };
+
+// Update profile
+export const updateProfile = async (req, res) => {
+  try {
+    const { name, imageUrl, currentPassword, newPassword } = req.body;
+    const userId = req.userId;
+
+    // Find user
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User পাওয়া যায়নি",
+      });
+    }
+
+    // Update name if provided
+    if (name && name.trim() !== '') {
+      user.name = name.trim();
+    }
+
+    // Update image if provided
+    if (imageUrl) {
+      user.imageUrl = imageUrl;
+    }
+
+    // Update password if provided
+    if (newPassword) {
+      if (!currentPassword) {
+        return res.status(400).json({
+          success: false,
+          message: "বর্তমান password দিন",
+        });
+      }
+
+      // Verify current password
+      const isPasswordCorrect = await bcrypt.compare(currentPassword, user.password);
+      if (!isPasswordCorrect) {
+        return res.status(401).json({
+          success: false,
+          message: "বর্তমান password ভুল",
+        });
+      }
+
+      // Validate new password
+      if (newPassword.length < 6) {
+        return res.status(400).json({
+          success: false,
+          message: "নতুন password কমপক্ষে 6 অক্ষরের হতে হবে",
+        });
+      }
+
+      // Hash new password
+      user.password = await bcrypt.hash(newPassword, 10);
+    }
+
+    // Save user
+    await user.save();
+
+    // Return updated user without password
+    const updatedUser = await User.findById(userId).select("-password");
+
+    return res.status(200).json({
+      success: true,
+      message: "Profile সফলভাবে update হয়েছে",
+      user: updatedUser,
+    });
+  } catch (error) {
+    console.error("Update profile error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Server error",
+    });
+  }
+};

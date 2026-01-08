@@ -11,6 +11,7 @@ import CourseDetails from "./pages/student/CourseDetails";
 import MyEnrollments from "./pages/student/MyEnrollments";
 import Player from "./pages/student/Player";
 import Loading from "./pages/student/Loading";
+import Profile from "./pages/student/Profile";
 import CourseDocs from "./pages/CourseDocs";
 import CourseQuiz from "./pages/CourseQuiz";
 
@@ -66,6 +67,7 @@ const App = () => {
         <Route path="/course/:id" element={<CourseDetails />} />
         <Route path="/my-enrollments" element={<MyEnrollments />} />
         <Route path="/player/:courseId" element={<Player />} />
+        <Route path="/profile" element={<Profile />} />
         <Route path="/loading/:path" element={<Loading />} />
         <Route path="/course/:id/docs" element={<CourseDocs />} />
         <Route path="/course/:id/quiz" element={<CourseQuiz />} />

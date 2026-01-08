@@ -79,27 +79,19 @@ const MyEnrollments = () => {
   const [enrollmentsWithProgress, setEnrollmentsWithProgress] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // Redirect to login if not authenticated
-  if (!context?.user) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-screen">
-        <p className="text-xl text-gray-600 mb-4">Please login to view your enrollments</p>
-        <button
-          onClick={() => navigate('/login')}
-          className="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700"
-        >
-          Go to Login
-        </button>
-      </div>
-    );
-  }
-
-  const { enrolledCourses, calculateCourseDuration } = context;
+  // Extract values from context (with defaults to avoid errors)
+  const { 
+    user = null, 
+    enrolledCourses = [], 
+    calculateCourseDuration = () => "0m", 
+    isAuthChecking = true 
+  } = context || {};
 
   const fetchEnrollmentsProgress = async () => {
     setLoading(true);
     try {
       // enrolledCourses contains enrollment objects with populated course data
+      console.log("Enrolled courses:", enrolledCourses); // Debug log
       const progressData = enrolledCourses.map((enrollment) => {
         // Extract the course from enrollment
         const course = enrollment.course || enrollment;
@@ -115,6 +107,7 @@ const MyEnrollments = () => {
         };
       });
       
+      console.log("Progress data:", progressData); // Debug log
       setEnrollmentsWithProgress(progressData);
     } catch (error) {
       console.error("Error fetching progress:", error);
@@ -124,12 +117,50 @@ const MyEnrollments = () => {
   };
 
   useEffect(() => {
-    if (enrolledCourses && enrolledCourses.length > 0) {
-      fetchEnrollmentsProgress();
-    } else {
+    console.log("useEffect triggered - user:", user, "isAuthChecking:", isAuthChecking, "enrolledCourses:", enrolledCourses); // Debug log
+    if (!isAuthChecking && user && enrolledCourses) {
+      if (enrolledCourses.length > 0) {
+        fetchEnrollmentsProgress();
+      } else {
+        setLoading(false);
+      }
+    } else if (!isAuthChecking && !user) {
       setLoading(false);
     }
-  }, [enrolledCourses]);
+  }, [user, isAuthChecking, enrolledCourses]);
+
+  // Wait for auth check to complete before rendering
+  if (!context) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <p className="text-gray-600">Loading...</p>
+      </div>
+    );
+  }
+
+  // Show loading state while checking authentication
+  if (isAuthChecking) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <p className="text-gray-600">Verifying authentication...</p>
+      </div>
+    );
+  }
+
+  // Redirect to login if not authenticated (only after auth check is complete)
+  if (!user) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-screen">
+        <p className="text-xl text-gray-600 mb-4">Please login to view your enrollments</p>
+        <button
+          onClick={() => navigate('/login')}
+          className="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700"
+        >
+          Go to Login
+        </button>
+      </div>
+    );
+  }
 
   if (loading) {
     return (

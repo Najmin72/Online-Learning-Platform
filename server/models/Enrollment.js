@@ -13,11 +13,25 @@ const enrollmentSchema = new mongoose.Schema(
             required: true,
         },
         progress: {
+            completedLectures: [
+                {
+                    chapterIndex: Number,
+                    lectureIndex: Number,
+                    completedAt: {
+                        type: Date,
+                        default: Date.now,
+                    },
+                },
+            ],
             lecturesCompleted: {
                 type: Number,
                 default: 0,
             },
             totalLectures: Number,
+            progressPercentage: {
+                type: Number,
+                default: 0,
+            },
         },
         enrolledAt: {
             type: Date,

@@ -8,7 +8,7 @@ export const isAuthenticated = (req, res, next) => {
     if (!token) {
       return res.status(401).json({
         success: false,
-        message: "আপনি login করেননি",
+        message: "Please login to access this resource",
       });
     }
 
@@ -19,17 +19,28 @@ export const isAuthenticated = (req, res, next) => {
   } catch (error) {
     return res.status(401).json({
       success: false,
-      message: "Invalid token",
+      message: "Invalid or expired token",
     });
   }
 };
 
-// Check if user is admin
-export const isAdmin = (req, res, next) => {
-  if (req.userRole !== "admin") {
+// Check if user is educator
+export const isEducator = (req, res, next) => {
+  if (req.userRole !== "educator") {
     return res.status(403).json({
       success: false,
-      message: "আপনি admin নন",
+      message: "Only educators can access this resource",
+    });
+  }
+  next();
+};
+
+// Check if user is student
+export const isStudent = (req, res, next) => {
+  if (req.userRole !== "student") {
+    return res.status(403).json({
+      success: false,
+      message: "Only students can access this resource",
     });
   }
   next();

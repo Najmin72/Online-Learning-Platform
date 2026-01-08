@@ -2,12 +2,217 @@ import Course from "../models/Course.js";
 import Enrollment from "../models/Enrollment.js";
 import User from "../models/User.js";
 
-// Get all courses
+// Create a new course (Educator only)
+export const createCourse = async (req, res) => {
+    try {
+        const userId = req.userId;
+        const userRole = req.userRole;
+
+        // Check if user is an educator
+        if (userRole !== "educator") {
+            return res.status(403).json({
+                success: false,
+                message: "Only educators can create courses",
+            });
+        }
+
+        const {
+            courseTitle,
+            courseDescription,
+            coursePrice,
+            discount,
+            courseThumbnail,
+        } = req.body;
+
+        // Create new course
+        const course = new Course({
+            courseTitle,
+            courseDescription,
+            coursePrice,
+            discount: discount || 0,
+            courseThumbnail,
+            instructor: userId,
+            courseContent: [],
+            coursePdfs: [],
+        });
+
+        await course.save();
+
+        res.status(201).json({
+            success: true,
+            message: "Course created successfully",
+            data: course,
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};
+
+// Add chapter to course
+export const addChapter = async (req, res) => {
+    try {
+        const { courseId, chapterTitle } = req.body;
+        const userId = req.userId;
+
+        const course = await Course.findById(courseId);
+
+        if (!course) {
+            return res.status(404).json({
+                success: false,
+                message: "Course not found",
+            });
+        }
+
+        // Check if user is the instructor
+        if (course.instructor.toString() !== userId) {
+            return res.status(403).json({
+                success: false,
+                message: "Only the course instructor can add chapters",
+            });
+        }
+
+        course.courseContent.push({
+            chapterTitle,
+            chapterContent: [],
+        });
+
+        await course.save();
+
+        res.json({
+            success: true,
+            message: "Chapter added successfully",
+            data: course,
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};
+
+// Add lecture to chapter
+export const addLecture = async (req, res) => {
+    try {
+        const {
+            courseId,
+            chapterIndex,
+            lectureTitle,
+            lectureUrl,
+            lectureDuration,
+            lecturePreviewFree,
+        } = req.body;
+        const userId = req.userId;
+
+        const course = await Course.findById(courseId);
+
+        if (!course) {
+            return res.status(404).json({
+                success: false,
+                message: "Course not found",
+            });
+        }
+
+        // Check if user is the instructor
+        if (course.instructor.toString() !== userId) {
+            return res.status(403).json({
+                success: false,
+                message: "Only the course instructor can add lectures",
+            });
+        }
+
+        if (!course.courseContent[chapterIndex]) {
+            return res.status(404).json({
+                success: false,
+                message: "Chapter not found",
+            });
+        }
+
+        course.courseContent[chapterIndex].chapterContent.push({
+            lectureTitle,
+            lectureUrl,
+            lectureDuration: lectureDuration || 0,
+            lecturePreviewFree: lecturePreviewFree || false,
+        });
+
+        await course.save();
+
+        // Update total lectures for all enrollments
+        const totalLectures = course.courseContent.reduce(
+            (total, chapter) => total + chapter.chapterContent.length,
+            0
+        );
+
+        await Enrollment.updateMany(
+            { course: courseId },
+            { "progress.totalLectures": totalLectures }
+        );
+
+        res.json({
+            success: true,
+            message: "Lecture added successfully",
+            data: course,
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};
+
+// Add PDF to course
+export const addPdf = async (req, res) => {
+    try {
+        const { courseId, pdfTitle, pdfUrl } = req.body;
+        const userId = req.userId;
+
+        const course = await Course.findById(courseId);
+
+        if (!course) {
+            return res.status(404).json({
+                success: false,
+                message: "Course not found",
+            });
+        }
+
+        // Check if user is the instructor
+        if (course.instructor.toString() !== userId) {
+            return res.status(403).json({
+                success: false,
+                message: "Only the course instructor can add PDFs",
+            });
+        }
+
+        course.coursePdfs.push({
+            pdfTitle,
+            pdfUrl,
+        });
+
+        await course.save();
+
+        res.json({
+            success: true,
+            message: "PDF added successfully",
+            data: course,
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};
+
+// Get all courses (public - limited info)
 export const getAllCourses = async (req, res) => {
     try {
         const courses = await Course.find()
             .populate("instructor", "name email imageUrl")
-            .populate("enrolledStudents", "name email");
+            .select("-courseContent -coursePdfs"); // Hide content for non-enrolled users
 
         res.json({
             success: true,
@@ -21,13 +226,12 @@ export const getAllCourses = async (req, res) => {
     }
 };
 
-// Get single course by ID
+// Get single course by ID (public - limited info)
 export const getCourseById = async (req, res) => {
     try {
         const { id } = req.params;
         const course = await Course.findById(id)
-            .populate("instructor", "name email imageUrl")
-            .populate("enrolledStudents", "name email");
+            .populate("instructor", "name email imageUrl");
 
         if (!course) {
             return res.status(404).json({
@@ -36,9 +240,80 @@ export const getCourseById = async (req, res) => {
             });
         }
 
+        // Return limited info (only free preview lectures)
+        const limitedCourse = {
+            _id: course._id,
+            courseTitle: course.courseTitle,
+            courseDescription: course.courseDescription,
+            coursePrice: course.coursePrice,
+            discount: course.discount,
+            courseThumbnail: course.courseThumbnail,
+            instructor: course.instructor,
+            enrolledStudents: course.enrolledStudents.length,
+            courseRatings: course.courseRatings,
+            createdAt: course.createdAt,
+            updatedAt: course.updatedAt,
+            previewContent: course.courseContent.map(chapter => ({
+                chapterTitle: chapter.chapterTitle,
+                chapterContent: chapter.chapterContent.filter(
+                    lecture => lecture.lecturePreviewFree
+                ),
+            })),
+        };
+
+        res.json({
+            success: true,
+            data: limitedCourse,
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};
+
+// Get full course content (only for enrolled students or instructor)
+export const getCourseContent = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const userId = req.userId;
+
+        const course = await Course.findById(id)
+            .populate("instructor", "name email imageUrl");
+
+        if (!course) {
+            return res.status(404).json({
+                success: false,
+                message: "Course not found",
+            });
+        }
+
+        // Check if user is instructor
+        if (course.instructor._id.toString() === userId) {
+            return res.json({
+                success: true,
+                data: course,
+            });
+        }
+
+        // Check if student is enrolled
+        const enrollment = await Enrollment.findOne({
+            student: userId,
+            course: id,
+        });
+
+        if (!enrollment) {
+            return res.status(403).json({
+                success: false,
+                message: "You must enroll in this course to access the content",
+            });
+        }
+
         res.json({
             success: true,
             data: course,
+            progress: enrollment.progress,
         });
     } catch (error) {
         res.status(500).json({
@@ -76,16 +351,21 @@ export const enrollCourse = async (req, res) => {
             });
         }
 
+        // Calculate total lectures
+        const totalLectures = course.courseContent.reduce(
+            (total, chapter) => total + chapter.chapterContent.length,
+            0
+        );
+
         // Create enrollment
         const enrollment = new Enrollment({
             student: userId,
             course: courseId,
             progress: {
+                completedLectures: [],
                 lecturesCompleted: 0,
-                totalLectures: course.courseContent.reduce(
-                    (total, chapter) => total + chapter.chapterContent.length,
-                    0
-                ),
+                totalLectures,
+                progressPercentage: 0,
             },
         });
 
@@ -148,6 +428,28 @@ export const checkEnrollment = async (req, res) => {
         res.json({
             success: true,
             isEnrolled: !!enrollment,
+            enrollment: enrollment || null,
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};
+
+// Get courses created by educator
+export const getEducatorCourses = async (req, res) => {
+    try {
+        const userId = req.userId;
+
+        const courses = await Course.find({ instructor: userId })
+            .populate("instructor", "name email imageUrl")
+            .populate("enrolledStudents", "name email");
+
+        res.json({
+            success: true,
+            data: courses,
         });
     } catch (error) {
         res.status(500).json({

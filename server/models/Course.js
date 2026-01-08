@@ -28,11 +28,21 @@ const courseSchema = new mongoose.Schema(
                 chapterContent: [
                     {
                         lectureTitle: String,
-                        lectureUrl: String,
+                        lectureUrl: String, // YouTube or video link
                         lectureDuration: Number,
                         lecturePreviewFree: Boolean,
                     },
                 ],
+            },
+        ],
+        coursePdfs: [
+            {
+                pdfTitle: String,
+                pdfUrl: String,
+                uploadedAt: {
+                    type: Date,
+                    default: Date.now,
+                },
             },
         ],
         instructor: {

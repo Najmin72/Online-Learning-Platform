@@ -63,15 +63,16 @@
 // export default CoursesList;
 
 import React, { useContext, useEffect, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 import { AppContext } from "../../context/AppContext";
 import SearchBar from "../../components/student/SearchBar";
-import { useParams } from "react-router-dom";
 import CourseCard from "../../components/student/CourseCard";
 import { assets } from "../../assets/assets";
 import Footer from "../../components/student/Footer";
 
 const CoursesList = () => {
-  const { navigate, allCourses } = useContext(AppContext);
+  const navigate = useNavigate();
+  const { allCourses } = useContext(AppContext);
   const { keyword } = useParams(); 
   const [filteredCourse, setFilteredCourse] = useState([]);
 

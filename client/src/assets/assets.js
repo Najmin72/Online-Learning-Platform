@@ -268,6 +268,11 @@ export const dummyCourses = [
             }
         ],
         "educator": "675ac1512100b91a6d9b8b24",
+        "instructor": {
+            "_id": "675ac1512100b91a6d9b8b24",
+            "name": "John Doe",
+            "email": "john@example.com"
+        },
         "enrolledStudents": [
             "user_2qQlvXyr02B4Bq6hT0Gvaa5fT9V",
             "user_2qQlvXyr02B4Bq6hT0Gvaa5fT9V",

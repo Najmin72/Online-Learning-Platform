@@ -1,15 +1,16 @@
 import React from "react";
-import { Outlet, useMatch } from "react-router-dom";
+import { Outlet, useMatch, useLocation } from "react-router-dom";
 import Navbar from "./student/Navbar";
 
 const AppLayout = () => {
   const isAuthRoute = useMatch("/login") || useMatch("/signup");
+  const location = useLocation();
 
   try {
     return (
       <>
         {!isAuthRoute && <Navbar />}
-        <Outlet />
+        <Outlet key={location.pathname} />
       </>
     );
   } catch (error) {

@@ -1,10 +1,11 @@
 import React, { useContext, useState, useEffect } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { AppContext } from "../../context/AppContext";
 import { assets } from "../../assets/assets";
 import api from "../../utils/api";
 
 const Navbar = () => {
+  const navigate = useNavigate();
   const context = useContext(AppContext);
 
   // Fallback if context is not available
@@ -12,11 +13,16 @@ const Navbar = () => {
     return <div className="h-16 bg-cyan-100/70">Loading...</div>;
   }
 
-  const { navigate, user, logout } = context;
+  const { user, logout } = context;
   const location = useLocation();
   const isColorListPage = location.pathname.includes("/course-list");
 
   const [loading, setLoading] = useState(true);
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login');
+  };
 
   useEffect(() => {
     // Simulate loading complete
@@ -66,7 +72,7 @@ const Navbar = () => {
           <div className="flex items-center gap-3">
             <span className="text-sm font-medium">{user.name}</span>
             <button
-              onClick={logout}
+              onClick={handleLogout}
               className="bg-red-500 text-white px-4 py-2 rounded-full hover:bg-red-600 transition"
             >
               Logout
@@ -115,7 +121,7 @@ const Navbar = () => {
               {user.name}
             </span>
             <button
-              onClick={logout}
+              onClick={handleLogout}
               className="bg-red-500 text-white px-3 py-1 rounded-full text-xs hover:bg-red-600"
             >
               Logout

@@ -11,21 +11,70 @@ import {
     getUserEnrolledCourses,
     checkEnrollment,
     getEducatorCourses,
+    updateChapter,
+    deleteChapter,
+    updateLecture,
+    deleteLecture,
 } from "../controllers/courseController.js";
 import { isAuthenticated } from "../middlewares/authMiddleware.js";
+import upload from "../configs/multer.js";
 
 const router = express.Router();
+
+// Debug route to test if routes are working
+router.get("/test", (req, res) => {
+    res.json({ message: "Course routes are working!" });
+});
 
 // Public routes
 router.get("/", getAllCourses);
 router.get("/:id", getCourseById);
 
 // Protected routes (require authentication)
+// Upload thumbnail
+router.post("/upload-thumbnail", isAuthenticated, upload.single("thumbnail"), (req, res) => {
+    try {
+        console.log("Upload thumbnail endpoint hit");
+        console.log("File received:", req.file ? "Yes" : "No");
+        
+        if (!req.file) {
+            console.log("No file in request");
+            return res.status(400).json({
+                success: false,
+                message: "No file uploaded",
+            });
+        }
+
+        const thumbnailUrl = `/uploads/thumbnails/${req.file.filename}`;
+        console.log("File saved as:", req.file.filename);
+        
+        res.json({
+            success: true,
+            message: "Thumbnail uploaded successfully",
+            data: {
+                filename: req.file.filename,
+                url: thumbnailUrl,
+                fullUrl: `http://localhost:4000${thumbnailUrl}`,
+            },
+        });
+    } catch (error) {
+        console.error("Upload error:", error);
+        res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+});
+
 // Educator routes - create and manage courses
 router.post("/create", isAuthenticated, createCourse);
 router.post("/add-chapter", isAuthenticated, addChapter);
 router.post("/add-lecture", isAuthenticated, addLecture);
 router.post("/add-pdf", isAuthenticated, addPdf);
+router.put("/update-chapter", isAuthenticated, updateChapter);
+router.delete("/delete-chapter", isAuthenticated, deleteChapter);
+router.put("/update-lecture", isAuthenticated, updateLecture);
+router.delete("/delete-lecture", isAuthenticated, deleteLecture);
 router.get("/educator/my-courses", isAuthenticated, getEducatorCourses);
 
 // Student routes - enroll and view content

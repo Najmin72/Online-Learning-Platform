@@ -1,14 +1,55 @@
 import React, { useContext, useEffect, useState } from "react";
 import { AppContext } from "../../context/AppContext";
-import { assets, dummyDashboardData } from "../../assets/assets";
+import { assets } from "../../assets/assets";
 import Loading from "../../components/student/Loading";
+import api from "../../utils/api";
 
 const Dashboard = () => {
   const { currency } = useContext(AppContext);
   const [dashboardData, setDashboardData] = useState(null);
+  
   const fetchDashboardData = async () => {
-    setDashboardData(dummyDashboardData);
+    try {
+      // Fetch educator's courses
+      const coursesResponse = await api.get("/courses/educator/my-courses");
+      const courses = coursesResponse.data.success ? coursesResponse.data.data : [];
+
+      // Calculate stats
+      const totalCourses = courses.length;
+      let totalEarnings = 0;
+      let allEnrollments = [];
+
+      for (const course of courses) {
+        const studentsCount = course.enrolledStudents.length;
+        const earnings = studentsCount * (course.coursePrice - (course.discount * course.coursePrice / 100));
+        totalEarnings += earnings;
+
+        // Get enrollment details for each course
+        try {
+          const enrollResponse = await api.get(`/enrollment/students/${course._id}`);
+          if (enrollResponse.data.success) {
+            allEnrollments = [...allEnrollments, ...enrollResponse.data.data];
+          }
+        } catch (error) {
+          console.log("Error fetching enrollments for course:", course._id);
+        }
+      }
+
+      setDashboardData({
+        totalCourses,
+        totalEarnings: totalEarnings.toFixed(2),
+        enrolledStudentsData: allEnrollments.slice(0, 10), // Latest 10
+      });
+    } catch (error) {
+      console.error("Error fetching dashboard data:", error);
+      setDashboardData({
+        totalCourses: 0,
+        totalEarnings: 0,
+        enrolledStudentsData: [],
+      });
+    }
   };
+
   useEffect(() => {
     fetchDashboardData();
   }, []);

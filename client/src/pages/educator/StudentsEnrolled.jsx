@@ -1,13 +1,39 @@
 import React, { useEffect, useState } from 'react'
-import {dummyStudentEnrolled } from "../../assets/assets";
 import Loading from '../../components/student/Loading';
+import api from '../../utils/api';
+
 const StudentsEnrolled = () => {
   const [enrolledStudents, setEnrolledStudents] = useState(null);
-  const fetchEnrolledStudents=async()=>{
-    setEnrolledStudents(dummyStudentEnrolled);
-  }
+  
+  const fetchEnrolledStudents = async () => {
+    try {
+      // Get all educator's courses first
+      const coursesResponse = await api.get("/courses/educator/my-courses");
+      const courses = coursesResponse.data.success ? coursesResponse.data.data : [];
+
+      let allEnrollments = [];
+
+      // Fetch enrollments for each course
+      for (const course of courses) {
+        try {
+          const enrollResponse = await api.get(`/enrollment/students/${course._id}`);
+          if (enrollResponse.data.success) {
+            allEnrollments = [...allEnrollments, ...enrollResponse.data.data];
+          }
+        } catch (error) {
+          console.log("Error fetching enrollments for course:", course._id);
+        }
+      }
+
+      setEnrolledStudents(allEnrollments);
+    } catch (error) {
+      console.error("Error fetching enrolled students:", error);
+      setEnrolledStudents([]);
+    }
+  };
+
   useEffect(() => {
-   fetchEnrolledStudents();
+    fetchEnrolledStudents();
   }, [])
   
   return enrolledStudents ? (

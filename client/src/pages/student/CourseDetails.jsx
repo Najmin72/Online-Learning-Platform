@@ -1,5 +1,5 @@
 import React, { useContext, useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { AppContext } from "../../context/AppContext";
 import Loading from "../../components/student/Loading";
 import { assets } from "../../assets/assets";
@@ -9,6 +9,7 @@ import YouTube from 'react-youtube'
 import api from "../../utils/api";
 
 const CourseDetails = () => {
+  const navigate = useNavigate();
   const { id } = useParams();
   const [courseData, setCourseData] = useState(null);
   const [openSections, setOpenSections] = useState({});
@@ -80,6 +81,14 @@ const CourseDetails = () => {
 
   const toggleSection = (index) => {
     setOpenSections((prev) => ({ ...prev, [index]: !prev[index] }));
+  };
+
+  const handleGoToCourse = () => {
+    if (isAlreadyEnrolled) {
+      navigate(`/player/${id}`);
+    } else {
+      alert("Please enroll first to access course content");
+    }
   };
 
   return courseData ? (
@@ -254,6 +263,16 @@ const CourseDetails = () => {
             >
               {enrollLoading ? 'Enrolling...' : isAlreadyEnrolled ? 'Already Enrolled' : 'Enroll Now'}
             </button>
+
+            {isAlreadyEnrolled && (
+              <button
+                onClick={handleGoToCourse}
+                className="mt-3 w-full py-3 rounded-2xl bg-green-600 text-white font-medium hover:bg-green-700 transition"
+              >
+                Go to Course
+              </button>
+            )}
+
             <div className="pt-6">
               <p className="md:text-xl text-lg font-medium text-gray-800">What's in the course?</p>
               <ul className="ml-4 pt-2 text-sm md:text-default list-disc text-gray-500">

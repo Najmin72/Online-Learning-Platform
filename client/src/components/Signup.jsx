@@ -1,10 +1,12 @@
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { AppContext } from "../context/AppContext";
 import api from "../utils/api";
 import { v4 as uuidv4 } from "uuid";
 
 const Signup = () => {
   const navigate = useNavigate();
+  const { setUser } = useContext(AppContext);
 
   const [formData, setFormData] = useState({
     name: "",
@@ -39,6 +41,7 @@ const Signup = () => {
       if (response.data.success) {
         const user = response.data.user;
         localStorage.setItem('user', JSON.stringify(user));
+        setUser(user); // Update context state
         alert("Account created successfully!");
 
         // Redirect based on role

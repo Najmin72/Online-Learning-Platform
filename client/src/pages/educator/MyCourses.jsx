@@ -1,16 +1,29 @@
 import React, { useContext, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { AppContext } from "../../context/AppContext";
 import Loading from "../../components/student/Loading";
+import api from "../../utils/api";
 
 const MyCourses = () => {
-  const { currency, allCourses } = useContext(AppContext);
+  const { currency } = useContext(AppContext);
+  const navigate = useNavigate();
   const [courses, setCourses] = useState(null);
+  
   const fetchEducatorCourses = async () => {
-    setCourses(allCourses);
+    try {
+      const response = await api.get("/courses/educator/my-courses");
+      if (response.data.success) {
+        setCourses(response.data.data);
+      }
+    } catch (error) {
+      console.error("Error fetching courses:", error);
+      setCourses([]);
+    }
   };
+
   useEffect(() => {
     fetchEducatorCourses();
-  }, [allCourses]);
+  }, []);
 
   return courses ? (
      <div className="h-screen flex flex-col items-start justify-between md:p-8 md:pb-0 p-4 pt-8 pb-0">
@@ -28,10 +41,14 @@ const MyCourses = () => {
           </thead>
           <tbody className="text-sm text-gray-500">
               {courses.map((course)=>(
-                <tr key={course._id} className="border-b border-gray-500/20">
+                <tr 
+                  key={course._id} 
+                  className="border-b border-gray-500/20 hover:bg-gray-50 cursor-pointer transition"
+                  onClick={() => navigate(`/educator/manage-course/${course._id}`)}
+                >
                     <td className="md:px-4 pl-2 md:pl-4 py-3 flex items-center space-x-3 truncate">
-                      <img src={course.courseThumbnail} alt="Course Image" className="w-16" />
-                      <span className="truncate hidden md:block">{course.courseTitle}</span>
+                      <img src={course.courseThumbnail} alt="Course Image" className="w-16 rounded" />
+                      <span className="truncate hidden md:block font-medium text-gray-900">{course.courseTitle}</span>
                     </td>
                     <td className="px-4 py-3">{currency}{Math.floor(course.enrolledStudents.length * (course.coursePrice - course.discount * course.coursePrice / 100))}</td>
                     <td className="px-4 py-3">{course.enrolledStudents.length}</td>

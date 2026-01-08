@@ -13,9 +13,11 @@ const Navbar = () => {
     try {
       await api.post("/auth/logout");
       logout();
+      navigate('/login');
     } catch (error) {
       console.error("Logout error:", error);
       logout();
+      navigate('/login');
     }
   };
 

@@ -458,3 +458,237 @@ export const getEducatorCourses = async (req, res) => {
         });
     }
 };
+
+// Update chapter title
+export const updateChapter = async (req, res) => {
+    try {
+        const { courseId, chapterIndex, chapterTitle } = req.body;
+        const userId = req.userId;
+
+        const course = await Course.findById(courseId);
+
+        if (!course) {
+            return res.status(404).json({
+                success: false,
+                message: "Course not found",
+            });
+        }
+
+        // Check if user is the instructor
+        if (course.instructor.toString() !== userId) {
+            return res.status(403).json({
+                success: false,
+                message: "Only the course instructor can update chapters",
+            });
+        }
+
+        if (!course.courseContent[chapterIndex]) {
+            return res.status(404).json({
+                success: false,
+                message: "Chapter not found",
+            });
+        }
+
+        course.courseContent[chapterIndex].chapterTitle = chapterTitle;
+        await course.save();
+
+        res.json({
+            success: true,
+            message: "Chapter updated successfully",
+            data: course,
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};
+
+// Delete chapter
+export const deleteChapter = async (req, res) => {
+    try {
+        const { courseId, chapterIndex } = req.body;
+        const userId = req.userId;
+
+        const course = await Course.findById(courseId);
+
+        if (!course) {
+            return res.status(404).json({
+                success: false,
+                message: "Course not found",
+            });
+        }
+
+        // Check if user is the instructor
+        if (course.instructor.toString() !== userId) {
+            return res.status(403).json({
+                success: false,
+                message: "Only the course instructor can delete chapters",
+            });
+        }
+
+        if (!course.courseContent[chapterIndex]) {
+            return res.status(404).json({
+                success: false,
+                message: "Chapter not found",
+            });
+        }
+
+        course.courseContent.splice(chapterIndex, 1);
+        await course.save();
+
+        // Update total lectures for all enrollments
+        const totalLectures = course.courseContent.reduce(
+            (total, chapter) => total + chapter.chapterContent.length,
+            0
+        );
+
+        await Enrollment.updateMany(
+            { course: courseId },
+            { "progress.totalLectures": totalLectures }
+        );
+
+        res.json({
+            success: true,
+            message: "Chapter deleted successfully",
+            data: course,
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};
+
+// Update lecture
+export const updateLecture = async (req, res) => {
+    try {
+        const {
+            courseId,
+            chapterIndex,
+            lectureIndex,
+            lectureTitle,
+            lectureUrl,
+            lectureDuration,
+            lecturePreviewFree,
+        } = req.body;
+        const userId = req.userId;
+
+        const course = await Course.findById(courseId);
+
+        if (!course) {
+            return res.status(404).json({
+                success: false,
+                message: "Course not found",
+            });
+        }
+
+        // Check if user is the instructor
+        if (course.instructor.toString() !== userId) {
+            return res.status(403).json({
+                success: false,
+                message: "Only the course instructor can update lectures",
+            });
+        }
+
+        if (!course.courseContent[chapterIndex]) {
+            return res.status(404).json({
+                success: false,
+                message: "Chapter not found",
+            });
+        }
+
+        if (!course.courseContent[chapterIndex].chapterContent[lectureIndex]) {
+            return res.status(404).json({
+                success: false,
+                message: "Lecture not found",
+            });
+        }
+
+        course.courseContent[chapterIndex].chapterContent[lectureIndex] = {
+            lectureTitle,
+            lectureUrl,
+            lectureDuration: lectureDuration || 0,
+            lecturePreviewFree: lecturePreviewFree || false,
+        };
+
+        await course.save();
+
+        res.json({
+            success: true,
+            message: "Lecture updated successfully",
+            data: course,
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};
+
+// Delete lecture
+export const deleteLecture = async (req, res) => {
+    try {
+        const { courseId, chapterIndex, lectureIndex } = req.body;
+        const userId = req.userId;
+
+        const course = await Course.findById(courseId);
+
+        if (!course) {
+            return res.status(404).json({
+                success: false,
+                message: "Course not found",
+            });
+        }
+
+        // Check if user is the instructor
+        if (course.instructor.toString() !== userId) {
+            return res.status(403).json({
+                success: false,
+                message: "Only the course instructor can delete lectures",
+            });
+        }
+
+        if (!course.courseContent[chapterIndex]) {
+            return res.status(404).json({
+                success: false,
+                message: "Chapter not found",
+            });
+        }
+
+        if (!course.courseContent[chapterIndex].chapterContent[lectureIndex]) {
+            return res.status(404).json({
+                success: false,
+                message: "Lecture not found",
+            });
+        }
+
+        course.courseContent[chapterIndex].chapterContent.splice(lectureIndex, 1);
+        await course.save();
+
+        // Update total lectures for all enrollments
+        const totalLectures = course.courseContent.reduce(
+            (total, chapter) => total + chapter.chapterContent.length,
+            0
+        );
+
+        await Enrollment.updateMany(
+            { course: courseId },
+            { "progress.totalLectures": totalLectures }
+        );
+
+        res.json({
+            success: true,
+            message: "Lecture deleted successfully",
+            data: course,
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};

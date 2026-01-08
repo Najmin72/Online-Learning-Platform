@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, useLocation } from "react-router-dom";
 import axios from "axios";
+import { ToastContainer } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 import AppLayout from "./components/AppLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Home from "./pages/student/Home";
@@ -16,12 +18,14 @@ import Educator from "./pages/educator/Educator";
 import Dashboard from "./pages/educator/Dashboard";
 import AddCourses from "./pages/educator/AddCourses";
 import MyCourses from "./pages/educator/MyCourses";
+import ManageCourse from "./pages/educator/ManageCourse";
 import StudentsEnrolled from "./pages/educator/StudentsEnrolled";
 
 import Login from "./components/Login";
 import Signup from "./components/Signup";
 
 const App = () => {
+  const location = useLocation();
   const [data, setData] = useState(null);
 
   const getData = async () => {
@@ -38,7 +42,19 @@ const App = () => {
   }, []);
 
   return (
-    <Routes>
+    <>
+      <ToastContainer 
+        position="top-right"
+        autoClose={3000}
+        hideProgressBar={false}
+        newestOnTop={false}
+        closeOnClick
+        rtl={false}
+        pauseOnFocusLoss
+        draggable
+        pauseOnHover
+      />
+      <Routes location={location} key={location.pathname}>
 
       <Route element={<AppLayout />}>
         <Route path="/signup" element={<Signup />} />
@@ -62,12 +78,14 @@ const App = () => {
         <Route index element={<Dashboard />} />
         <Route path="add-courses" element={<AddCourses />} />
         <Route path="my-courses" element={<MyCourses />} />
+        <Route path="manage-course/:courseId" element={<ManageCourse />} />
         <Route path="students-enrolled" element={<StudentsEnrolled />} />
       </Route>
 
       <Route path="*" element={<h1 className="text-center mt-20 text-3xl">404 Not Found</h1>} />
 
     </Routes>
+    </>
   );
 };
 

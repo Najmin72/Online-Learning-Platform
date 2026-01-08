@@ -1,9 +1,11 @@
-import React, { useState } from 'react';
+import React, { useContext, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import { AppContext } from '../context/AppContext';
 import api from '../utils/api';
 
 const Login = () => {
   const navigate = useNavigate();
+  const { setUser } = useContext(AppContext);
   const [formData, setFormData] = useState({
     email: '',
     password: '',
@@ -30,6 +32,7 @@ const Login = () => {
         const user = response.data.user;
 
         localStorage.setItem('user', JSON.stringify(user));
+        setUser(user); // Update context state
 
         alert(`Welcome, ${user.name}!`);
 

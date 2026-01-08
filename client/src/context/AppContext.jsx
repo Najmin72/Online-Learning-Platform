@@ -1,6 +1,5 @@
 import { createContext, useEffect, useState } from "react";
 import { dummyCourses } from "../assets/assets";
-import { useNavigate } from "react-router-dom";
 import humanizeDuration from "humanize-duration";
 import api from "../utils/api";
 
@@ -8,18 +7,38 @@ export const AppContext = createContext();
 
 export const AppContextProvider = (props) => {
   const currency = import.meta.env.VITE_CURRENCY;
-  const navigate = useNavigate();
 
   const [user, setUser] = useState(null);
   const [allCourses, setAllCourses] = useState([]);
   const [enrolledCourses, setEnrolledCourses] = useState([]);
+  const [isAuthChecking, setIsAuthChecking] = useState(true);
 
-  // Load user from localStorage on mount
+  // Load user from localStorage and verify with backend on mount
   useEffect(() => {
-    const savedUser = localStorage.getItem('user');
-    if (savedUser) {
-      setUser(JSON.parse(savedUser));
-    }
+    const verifyAuth = async () => {
+      const savedUser = localStorage.getItem('user');
+      if (savedUser) {
+        try {
+          // Verify the cookie is still valid by making an authenticated request
+          const response = await api.get('/auth/me');
+          if (response.data.success) {
+            setUser(response.data.user);
+          } else {
+            // Cookie invalid, clear localStorage
+            localStorage.removeItem('user');
+            setUser(null);
+          }
+        } catch (error) {
+          // Cookie expired or invalid, clear localStorage
+          console.log('Auth verification failed, clearing session');
+          localStorage.removeItem('user');
+          setUser(null);
+        }
+      }
+      setIsAuthChecking(false);
+    };
+
+    verifyAuth();
   }, []);
 
   const fetchAllCourses = async () => {
@@ -43,7 +62,7 @@ export const AppContextProvider = (props) => {
   };
 
   const calculateRating = (course) => {
-    if (course.courseRatings.length === 0) {
+    if (!course.courseRatings || course.courseRatings.length === 0) {
       return 0;
     }
     let totalRating = 0;
@@ -54,19 +73,22 @@ export const AppContextProvider = (props) => {
   };
 
   const calculateChapterTime = (chapter) => {
+    if (!chapter || !chapter.chapterContent) return "0m";
     let time = 0;
-    chapter.chapterContent.map((lecture) => (time += lecture.lectureDuration));
+    chapter.chapterContent.map((lecture) => (time += lecture.lectureDuration || 0));
     return humanizeDuration(time * 60 * 1000, { units: ["h", "m"] });
   };
 
   const calculateCourseDuration = (course) => {
+    if (!course || !course.courseContent) return "0m";
     let time = 0;
     course.courseContent.map((chapter) =>
-      chapter.chapterContent.map((lecture) => (time += lecture.lectureDuration))
+      chapter.chapterContent.map((lecture) => (time += lecture.lectureDuration || 0))
     );
     return humanizeDuration(time * 60 * 1000, { units: ["h", "m"] });
   };
   const calculateNoOfLectures = (course) => {
+    if (!course || !course.courseContent) return 0;
     let totalLectures = 0;
     course.courseContent.forEach((chapter) => {
       if (Array.isArray(chapter.chapterContent)) {
@@ -77,9 +99,18 @@ export const AppContextProvider = (props) => {
   };
 
   const fetchUserEnrolledCourses = async () => {
+    if (!user) {
+      setEnrolledCourses([]);
+      return;
+    }
+    
     try {
-      // Keep original behavior: use dummy data for enrolled courses
-      setEnrolledCourses(dummyCourses);
+      const response = await api.get("/courses/user/enrollments");
+      if (response.data.success && response.data.data) {
+        setEnrolledCourses(response.data.data);
+      } else {
+        setEnrolledCourses([]);
+      }
     } catch (error) {
       console.error("Error fetching enrolled courses:", error);
       setEnrolledCourses([]);
@@ -90,18 +121,21 @@ export const AppContextProvider = (props) => {
     setUser(null);
     localStorage.removeItem('user');
     setEnrolledCourses([]);
-    navigate('/login');
   };
 
   useEffect(() => {
     try {
-      // Original: fetch both course lists on mount (using dummy data)
+      // Fetch all courses on mount
       fetchAllCourses();
-      fetchUserEnrolledCourses();
+      
+      // Fetch enrolled courses if user is logged in
+      if (user) {
+        fetchUserEnrolledCourses();
+      }
     } catch (error) {
       console.error("Error initializing courses:", error);
     }
-  }, []);
+  }, [user]);
 
   const value = {
     user,
@@ -109,13 +143,13 @@ export const AppContextProvider = (props) => {
     logout,
     currency,
     allCourses,
-    navigate,
     calculateRating,
     calculateChapterTime,
     calculateCourseDuration,
     calculateNoOfLectures,
     enrolledCourses,
     fetchUserEnrolledCourses,
+    isAuthChecking,
   };
 
   return (

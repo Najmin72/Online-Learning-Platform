@@ -26,15 +26,19 @@ const Dashboard = () => {
 
         // Get enrollment details for each course
         try {
+          console.log(`🔍 Fetching enrollments for: ${course.courseTitle}`);
           const enrollResponse = await api.get(`/enrollments/students/${course._id}`);
           if (enrollResponse.data.success) {
+            console.log(`✅ Got ${enrollResponse.data.data.length} enrollments`);
+            console.log("📦 Sample data:", enrollResponse.data.data[0]);
             allEnrollments = [...allEnrollments, ...enrollResponse.data.data];
           }
         } catch (error) {
-          console.log("Error fetching enrollments for course:", course._id);
+          console.log("❌ Error fetching enrollments for course:", course._id, error);
         }
       }
 
+      console.log("📊 Total enrollments:", allEnrollments.length);
       setDashboardData({
         totalCourses,
         totalEarnings: totalEarnings.toFixed(2),
@@ -96,20 +100,55 @@ const Dashboard = () => {
               <th className="px-4 py-3 font-semibold text-center hidden sm:table-cell">#</th>
               <th className="px-4 py-3 font-semibold">Student Name</th>
               <th className="px-4 py-3 font-semibold">Course Title</th>
+              <th className="px-4 py-3 font-semibold hidden md:table-cell">Date</th>
             </tr>
             </thead>
             <tbody className="text-sm text-gray-500">
-              {dashboardData.enrolledStudentsData.map((item,index)=>(
-                <tr key={index} className="border-b border-gray-500/20">
-                  <td className="px-4 py-3 text-center hidden sm:table-cell">
-                    {index + 1}</td>
-                    <td className="md:px-4 px-2 py-3 flex items-center space-x-3">
-                      <img src={item.student.imageUrl} alt="profile" className="w-9 h-9 rounded-full" />
-                      <span className="truncate">{item.student.name}</span>
+              {dashboardData.enrolledStudentsData.length > 0 ? (
+                dashboardData.enrolledStudentsData.map((item, index) => (
+                  <tr key={index} className="border-b border-gray-500/20">
+                    <td className="px-4 py-3 text-center hidden sm:table-cell">
+                      {index + 1}
                     </td>
-                    <td className="px-4 py-3 truncate">{item.courseTitle}</td>
+                    <td className="md:px-4 px-2 py-3">
+                      <div className="flex items-center space-x-3">
+                        {item.student?.imageUrl ? (
+                          <img 
+                            src={item.student.imageUrl} 
+                            alt="profile" 
+                            className="w-9 h-9 rounded-full object-cover"
+                            onError={(e) => {
+                              e.target.onerror = null;
+                              e.target.src = assets.user_icon;
+                            }}
+                          />
+                        ) : (
+                          <div className="w-9 h-9 rounded-full bg-blue-500 flex items-center justify-center text-white font-semibold">
+                            {item.student?.name?.charAt(0).toUpperCase() || 'U'}
+                          </div>
+                        )}
+                        <span className="truncate">{item.student?.name || 'Unknown Student'}</span>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 truncate">{item.courseTitle || 'N/A'}</td>
+                    <td className="px-4 py-3 hidden md:table-cell">
+                      {item.enrolledAt 
+                        ? new Date(item.enrolledAt).toLocaleDateString('en-US', { 
+                            month: 'short', 
+                            day: 'numeric', 
+                            year: 'numeric' 
+                          })
+                        : 'N/A'}
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan="4" className="px-4 py-8 text-center text-gray-500">
+                    No enrollments yet
+                  </td>
                 </tr>
-              ))}
+              )}
             </tbody>
           </table>
           </div>

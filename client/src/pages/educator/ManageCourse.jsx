@@ -24,6 +24,11 @@ const ManageCourse = () => {
     lectureDuration: "",
     lecturePreviewFree: false,
   });
+  
+  // PDF management states
+  const [showAddPdfModal, setShowAddPdfModal] = useState(false);
+  const [newPdf, setNewPdf] = useState({ pdfTitle: "", pdfUrl: "" });
+  const [editingPdfIndex, setEditingPdfIndex] = useState(null);
 
   // Fetch course details
   const fetchCourse = async () => {
@@ -205,6 +210,77 @@ const ManageCourse = () => {
     } catch (error) {
       console.error("Error deleting lecture:", error);
       toast.error(error.response?.data?.message || "Failed to delete lecture");
+    }
+  };
+
+  // Add PDF
+  const handleAddPdf = async () => {
+    if (!newPdf.pdfTitle.trim() || !newPdf.pdfUrl.trim()) {
+      toast.error("PDF title and URL are required");
+      return;
+    }
+
+    try {
+      const response = await api.post("/courses/add-pdf", {
+        courseId,
+        pdfTitle: newPdf.pdfTitle.trim(),
+        pdfUrl: newPdf.pdfUrl.trim(),
+      });
+
+      if (response.data.success) {
+        toast.success("PDF added successfully");
+        setShowAddPdfModal(false);
+        setNewPdf({ pdfTitle: "", pdfUrl: "" });
+        fetchCourse();
+      }
+    } catch (error) {
+      console.error("Error adding PDF:", error);
+      toast.error(error.response?.data?.message || "Failed to add PDF");
+    }
+  };
+
+  // Update PDF
+  const handleUpdatePdf = async (pdfIndex, updatedPdf) => {
+    if (!updatedPdf.pdfTitle.trim() || !updatedPdf.pdfUrl.trim()) {
+      toast.error("PDF title and URL are required");
+      return;
+    }
+
+    try {
+      const response = await api.put("/courses/update-pdf", {
+        courseId,
+        pdfIndex,
+        pdfTitle: updatedPdf.pdfTitle.trim(),
+        pdfUrl: updatedPdf.pdfUrl.trim(),
+      });
+
+      if (response.data.success) {
+        toast.success("PDF updated successfully");
+        setEditingPdfIndex(null);
+        fetchCourse();
+      }
+    } catch (error) {
+      console.error("Error updating PDF:", error);
+      toast.error(error.response?.data?.message || "Failed to update PDF");
+    }
+  };
+
+  // Delete PDF
+  const handleDeletePdf = async (pdfIndex) => {
+    if (!window.confirm("Are you sure you want to delete this PDF?")) return;
+
+    try {
+      const response = await api.delete("/courses/delete-pdf", {
+        data: { courseId, pdfIndex },
+      });
+
+      if (response.data.success) {
+        toast.success("PDF deleted successfully");
+        fetchCourse();
+      }
+    } catch (error) {
+      console.error("Error deleting PDF:", error);
+      toast.error(error.response?.data?.message || "Failed to delete PDF");
     }
   };
 
@@ -475,6 +551,105 @@ const ManageCourse = () => {
         )}
       </div>
 
+      {/* Course PDFs Management */}
+      <div className="bg-white border rounded-lg p-6 mt-6">
+        <div className="flex items-center justify-between mb-6">
+          <h2 className="text-xl font-semibold">Course PDFs</h2>
+          <button
+            onClick={() => setShowAddPdfModal(true)}
+            className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
+          >
+            <img src={assets.add_icon} alt="" className="w-4 h-4 invert" />
+            Add PDF
+          </button>
+        </div>
+
+        {!course.coursePdfs || course.coursePdfs.length === 0 ? (
+          <div className="text-center py-12 text-gray-500">
+            <p>No PDFs added yet</p>
+            <button
+              onClick={() => setShowAddPdfModal(true)}
+              className="mt-4 text-blue-600 hover:underline"
+            >
+              Add your first PDF
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {course.coursePdfs.map((pdf, index) => (
+              <div key={index} className="flex items-center justify-between p-3 bg-gray-50 rounded">
+                {editingPdfIndex === index ? (
+                  <div className="flex-1 space-y-2">
+                    <input
+                      type="text"
+                      defaultValue={pdf.pdfTitle}
+                      id={`pdf-title-${index}`}
+                      className="w-full border rounded px-3 py-2"
+                    />
+                    <input
+                      type="url"
+                      defaultValue={pdf.pdfUrl}
+                      id={`pdf-url-${index}`}
+                      className="w-full border rounded px-3 py-2"
+                    />
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => {
+                          const updated = {
+                            pdfTitle: document.getElementById(`pdf-title-${index}`).value,
+                            pdfUrl: document.getElementById(`pdf-url-${index}`).value,
+                          };
+                          handleUpdatePdf(index, updated);
+                        }}
+                        className="bg-blue-600 text-white px-4 py-1 rounded text-sm hover:bg-blue-700"
+                      >
+                        Save
+                      </button>
+                      <button
+                        onClick={() => setEditingPdfIndex(null)}
+                        className="bg-gray-300 text-gray-700 px-4 py-1 rounded text-sm hover:bg-gray-400"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <div className="flex items-center gap-3 flex-1">
+                      <div>
+                        <p className="font-medium">{pdf.pdfTitle}</p>
+                        <a
+                          href={pdf.pdfUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-xs text-blue-600 hover:underline"
+                        >
+                          Open PDF
+                        </a>
+                      </div>
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => setEditingPdfIndex(index)}
+                        className="text-blue-600 text-sm hover:underline"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        onClick={() => handleDeletePdf(index)}
+                        className="text-red-600 text-sm hover:underline"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
       {/* Add Chapter Modal */}
       {showAddChapterModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
@@ -573,6 +748,55 @@ const ManageCourse = () => {
                     lectureDuration: "",
                     lecturePreviewFree: false,
                   });
+                }}
+                className="flex-1 bg-gray-300 text-gray-700 px-4 py-2 rounded hover:bg-gray-400"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Add PDF Modal */}
+      {showAddPdfModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-lg p-6 max-w-md w-full">
+            <h3 className="text-lg font-semibold mb-4">Add New PDF</h3>
+            <div className="space-y-3">
+              <div>
+                <label className="block text-sm font-medium mb-1">PDF Title *</label>
+                <input
+                  type="text"
+                  value={newPdf.pdfTitle}
+                  onChange={(e) => setNewPdf({ ...newPdf, pdfTitle: e.target.value })}
+                  placeholder="Chapter Notes"
+                  className="w-full border rounded px-3 py-2"
+                  autoFocus
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-1">PDF URL *</label>
+                <input
+                  type="url"
+                  value={newPdf.pdfUrl}
+                  onChange={(e) => setNewPdf({ ...newPdf, pdfUrl: e.target.value })}
+                  placeholder="https://.../file.pdf"
+                  className="w-full border rounded px-3 py-2"
+                />
+              </div>
+            </div>
+            <div className="flex gap-2 mt-6">
+              <button
+                onClick={handleAddPdf}
+                className="flex-1 bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700"
+              >
+                Add PDF
+              </button>
+              <button
+                onClick={() => {
+                  setShowAddPdfModal(false);
+                  setNewPdf({ pdfTitle: "", pdfUrl: "" });
                 }}
                 className="flex-1 bg-gray-300 text-gray-700 px-4 py-2 rounded hover:bg-gray-400"
               >

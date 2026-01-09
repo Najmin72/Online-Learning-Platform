@@ -16,6 +16,10 @@ const Player = () => {
   const [playerData, setPlayerData] = useState(null);
   const [completedLectures, setCompletedLectures] = useState([]);
   const [progress, setProgress] = useState({ lecturesCompleted: 0, totalLectures: 0, progressPercentage: 0 });
+  const [showRatingModal, setShowRatingModal] = useState(false);
+  const [userRating, setUserRating] = useState(null);
+  const [ratingForm, setRatingForm] = useState({ rating: 0, comment: "" });
+  const [submitingRating, setSubmitingRating] = useState(false);
 
   const getCourseData = async () => {
     try {
@@ -39,6 +43,48 @@ const Player = () => {
       }
     } catch (error) {
       console.error("Error fetching progress:", error);
+    }
+  };
+
+  const fetchUserRating = async () => {
+    try {
+      const response = await api.get(`/courses/${courseId}/user-rating`);
+      if (response.data.success && response.data.data) {
+        setUserRating(response.data.data);
+        setRatingForm({
+          rating: response.data.data.rating,
+          comment: response.data.data.comment || "",
+        });
+      }
+    } catch (error) {
+      console.log("Error fetching user rating:", error);
+    }
+  };
+
+  const handleSubmitRating = async () => {
+    if (ratingForm.rating === 0) {
+      toast.error("Please select a rating");
+      return;
+    }
+
+    setSubmitingRating(true);
+    try {
+      const response = await api.post("/courses/rate", {
+        courseId,
+        rating: ratingForm.rating,
+        comment: ratingForm.comment,
+      });
+
+      if (response.data.success) {
+        toast.success(userRating ? "Rating updated successfully!" : "Rating submitted successfully!");
+        setUserRating({ rating: ratingForm.rating, comment: ratingForm.comment });
+        setShowRatingModal(false);
+        getCourseData();
+      }
+    } catch (error) {
+      toast.error("Error submitting rating: " + (error.response?.data?.message || error.message));
+    } finally {
+      setSubmitingRating(false);
     }
   };
 
@@ -104,6 +150,7 @@ const Player = () => {
     if (courseId && user) {
       getCourseData();
       fetchProgress();
+      fetchUserRating();
     }
   }, [courseId, user]);
 
@@ -230,6 +277,44 @@ const Player = () => {
             </div>
           </div>
         )}
+
+        {/* Rate Course Section */}
+        <div className="mt-6 p-4 bg-gradient-to-r from-blue-50 to-purple-50 border border-blue-200 rounded-lg">
+          <h3 className='text-lg font-semibold mb-2'>Rate This Course</h3>
+          {userRating ? (
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <div className="flex">
+                  {[...Array(5)].map((_, i) => (
+                    <img
+                      key={i}
+                      src={i < userRating.rating ? assets.star : assets.star_blank}
+                      alt="star"
+                      className="w-4 h-4"
+                    />
+                  ))}
+                </div>
+                <span className="text-sm text-gray-600">Your rating</span>
+              </div>
+              <button
+                onClick={() => setShowRatingModal(true)}
+                className="w-full py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition text-sm"
+              >
+                Update Rating
+              </button>
+            </div>
+          ) : (
+            <div>
+              <p className="text-sm text-gray-600 mb-3">Share your experience with other students</p>
+              <button
+                onClick={() => setShowRatingModal(true)}
+                className="w-full py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
+              >
+                Rate Now
+              </button>
+            </div>
+          )}
+        </div>
        </div>
        
        {/* Right column - Video Player */}
@@ -280,6 +365,83 @@ const Player = () => {
         )}
        </div>
     </div>
+
+    {/* Rating Modal */}
+    {showRatingModal && (
+      <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+        <div className="bg-white rounded-lg p-6 max-w-md w-full">
+          <h3 className="text-xl font-semibold mb-4">
+            {userRating ? "Update Your Rating" : "Rate This Course"}
+          </h3>
+          
+          <div className="space-y-4">
+            {/* Star Rating */}
+            <div>
+              <p className="text-sm font-medium text-gray-700 mb-2">Select Rating</p>
+              <div className="flex gap-2">
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <button
+                    key={star}
+                    onClick={() => setRatingForm({ ...ratingForm, rating: star })}
+                    className="focus:outline-none transform hover:scale-110 transition"
+                  >
+                    <img
+                      src={star <= ratingForm.rating ? assets.star : assets.star_blank}
+                      alt={`${star} star`}
+                      className="w-8 h-8 cursor-pointer"
+                    />
+                  </button>
+                ))}
+              </div>
+              {ratingForm.rating > 0 && (
+                <p className="text-sm text-gray-600 mt-1">
+                  {ratingForm.rating} out of 5 stars
+                </p>
+              )}
+            </div>
+
+            {/* Comment */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Review (Optional)
+              </label>
+              <textarea
+                value={ratingForm.comment}
+                onChange={(e) => setRatingForm({ ...ratingForm, comment: e.target.value })}
+                placeholder="Share your experience with this course..."
+                className="w-full border rounded-lg px-3 py-2 text-sm resize-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                rows="4"
+              />
+            </div>
+
+            {/* Buttons */}
+            <div className="flex gap-3 pt-2">
+              <button
+                onClick={handleSubmitRating}
+                disabled={submitingRating || ratingForm.rating === 0}
+                className="flex-1 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition"
+              >
+                {submitingRating ? "Submitting..." : userRating ? "Update Rating" : "Submit Rating"}
+              </button>
+              <button
+                onClick={() => {
+                  setShowRatingModal(false);
+                  if (userRating) {
+                    setRatingForm({ rating: userRating.rating, comment: userRating.comment || "" });
+                  } else {
+                    setRatingForm({ rating: 0, comment: "" });
+                  }
+                }}
+                className="flex-1 bg-gray-300 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-400 transition"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    )}
+
     <Footer/>
     </>
   )

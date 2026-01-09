@@ -1,4 +1,4 @@
-import React, { useContext, useState } from 'react';
+import React, { useContext, useState, useEffect } from 'react';
 import { AppContext } from '../../context/AppContext';
 import { assets } from '../../assets/assets';
 import api from '../../utils/api';
@@ -10,6 +10,8 @@ const Profile = () => {
   const [isEditing, setIsEditing] = useState(false);
   const [loading, setLoading] = useState(false);
   const [imagePreview, setImagePreview] = useState(null);
+  const [imageFile, setImageFile] = useState(null);
+  const [educatorStats, setEducatorStats] = useState({ coursesCreated: 0, studentsTaught: 0 });
   
   const [formData, setFormData] = useState({
     name: user?.name || '',
@@ -35,6 +37,10 @@ const Profile = () => {
         return;
       }
       
+      // Store the file for upload
+      setImageFile(file);
+      
+      // Create preview
       const reader = new FileReader();
       reader.onloadend = () => {
         setImagePreview(reader.result);
@@ -48,6 +54,32 @@ const Profile = () => {
     setLoading(true);
 
     try {
+      let uploadedImageUrl = null;
+
+      // Upload image first if there's a new image
+      if (imageFile) {
+        const formDataImage = new FormData();
+        formDataImage.append('profileImage', imageFile);
+
+        try {
+          const uploadResponse = await api.post('/auth/upload-profile-image', formDataImage, {
+            headers: {
+              'Content-Type': 'multipart/form-data',
+            },
+          });
+
+          if (uploadResponse.data.success) {
+            uploadedImageUrl = uploadResponse.data.data.fullUrl;
+            console.log('Image uploaded:', uploadedImageUrl);
+          }
+        } catch (uploadError) {
+          console.error('Image upload error:', uploadError);
+          toast.error('Failed to upload image');
+          setLoading(false);
+          return;
+        }
+      }
+
       const updateData = {
         name: formData.name,
       };
@@ -73,9 +105,9 @@ const Profile = () => {
         updateData.newPassword = formData.newPassword;
       }
 
-      // Include image if uploaded
-      if (imagePreview) {
-        updateData.imageUrl = imagePreview;
+      // Include uploaded image URL if we have one
+      if (uploadedImageUrl) {
+        updateData.imageUrl = uploadedImageUrl;
       }
 
       const response = await api.put('/auth/update-profile', updateData);
@@ -92,6 +124,7 @@ const Profile = () => {
           confirmPassword: ''
         }));
         setImagePreview(null);
+        setImageFile(null);
       }
     } catch (error) {
       console.error('Update profile error:', error);
@@ -111,7 +144,40 @@ const Profile = () => {
       confirmPassword: '',
     });
     setImagePreview(null);
+    setImageFile(null);
   };
+
+  // Fetch educator stats if user is an educator
+  useEffect(() => {
+    const fetchEducatorStats = async () => {
+      if (user?.role === 'educator') {
+        try {
+          const response = await api.get('/courses/educator/my-courses');
+          if (response.data.success) {
+            const courses = response.data.data;
+            const coursesCreated = courses.length;
+            
+            // Calculate total unique students across all courses
+            const allStudents = new Set();
+            courses.forEach(course => {
+              course.enrolledStudents.forEach(studentId => {
+                allStudents.add(studentId.toString());
+              });
+            });
+            
+            setEducatorStats({
+              coursesCreated,
+              studentsTaught: allStudents.size,
+            });
+          }
+        } catch (error) {
+          console.error('Error fetching educator stats:', error);
+        }
+      }
+    };
+
+    fetchEducatorStats();
+  }, [user]);
 
   if (!user) {
     return (
@@ -314,7 +380,7 @@ const Profile = () => {
                 </div>
                 <div>
                   <p className="text-2xl font-bold text-gray-800">
-                    {user.role === 'educator' ? '0' : enrolledCourses.length}
+                    {user.role === 'educator' ? educatorStats.coursesCreated : enrolledCourses.length}
                   </p>
                   <p className="text-sm text-gray-600">
                     {user.role === 'educator' ? 'Courses Created' : 'Courses Enrolled'}
@@ -333,7 +399,7 @@ const Profile = () => {
                 <div>
                   <p className="text-2xl font-bold text-gray-800">
                     {user.role === 'educator' 
-                      ? '0' 
+                      ? educatorStats.studentsTaught
                       : enrolledCourses.filter(enrollment => 
                           enrollment.progress && enrollment.progress.progressPercentage === 100
                         ).length

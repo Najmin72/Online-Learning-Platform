@@ -18,6 +18,10 @@ const CourseDetails = () => {
   const [enrollLoading, setEnrollLoading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [showRatingModal, setShowRatingModal] = useState(false);
+  const [userRating, setUserRating] = useState(null);
+  const [ratingForm, setRatingForm] = useState({ rating: 0, comment: "" });
+  const [submitingRating, setSubmitingRating] = useState(false);
   const {
     allCourses,
     calculateRating,
@@ -79,8 +83,58 @@ const CourseDetails = () => {
     try {
       const response = await api.get(`/courses/${id}/check-enrollment`);
       setIsAlreadyEnrolled(response.data.isEnrolled);
+      
+      // If enrolled, fetch user's rating
+      if (response.data.isEnrolled) {
+        fetchUserRating();
+      }
     } catch (error) {
       console.log("Error checking enrollment:", error);
+    }
+  };
+
+  // Fetch user's rating for this course
+  const fetchUserRating = async () => {
+    try {
+      const response = await api.get(`/courses/${id}/user-rating`);
+      if (response.data.success && response.data.data) {
+        setUserRating(response.data.data);
+        setRatingForm({
+          rating: response.data.data.rating,
+          comment: response.data.data.comment || "",
+        });
+      }
+    } catch (error) {
+      console.log("Error fetching user rating:", error);
+    }
+  };
+
+  // Submit or update rating
+  const handleSubmitRating = async () => {
+    if (ratingForm.rating === 0) {
+      alert("Please select a rating");
+      return;
+    }
+
+    setSubmitingRating(true);
+    try {
+      const response = await api.post("/courses/rate", {
+        courseId: id,
+        rating: ratingForm.rating,
+        comment: ratingForm.comment,
+      });
+
+      if (response.data.success) {
+        alert(userRating ? "Rating updated successfully!" : "Rating submitted successfully!");
+        setUserRating({ rating: ratingForm.rating, comment: ratingForm.comment });
+        setShowRatingModal(false);
+        // Refresh course data to show updated ratings
+        fetchCourseData();
+      }
+    } catch (error) {
+      alert("Error submitting rating: " + (error.response?.data?.message || error.message));
+    } finally {
+      setSubmitingRating(false);
     }
   };
 
@@ -273,6 +327,84 @@ const CourseDetails = () => {
               ></div>
             </div>
 
+            {/* Rating Section - Only show for enrolled students */}
+            {isAlreadyEnrolled && (
+              <div className="bg-white shadow-md rounded-2xl p-6 md:p-10 border border-gray-200 mt-6">
+                <h3 className="text-2xl font-semibold text-gray-800 mb-4 border-b pb-2">
+                  Your Rating
+                </h3>
+                {userRating ? (
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2">
+                      <p className="text-gray-600">Your rating:</p>
+                      <div className="flex">
+                        {[...Array(5)].map((_, i) => (
+                          <img
+                            key={i}
+                            src={i < userRating.rating ? assets.star : assets.star_blank}
+                            alt="star"
+                            className="w-5 h-5"
+                          />
+                        ))}
+                      </div>
+                      <span className="text-gray-700 font-medium">({userRating.rating}/5)</span>
+                    </div>
+                    {userRating.comment && (
+                      <div className="bg-gray-50 p-4 rounded-lg">
+                        <p className="text-gray-700 italic">"{userRating.comment}"</p>
+                      </div>
+                    )}
+                    <button
+                      onClick={() => setShowRatingModal(true)}
+                      className="mt-3 px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
+                    >
+                      Edit Rating
+                    </button>
+                  </div>
+                ) : (
+                  <div className="text-center py-6">
+                    <p className="text-gray-600 mb-4">You haven't rated this course yet</p>
+                    <button
+                      onClick={() => setShowRatingModal(true)}
+                      className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
+                    >
+                      Rate This Course
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* All Ratings Section */}
+            {courseData.courseRatings && courseData.courseRatings.length > 0 && (
+              <div className="bg-white shadow-md rounded-2xl p-6 md:p-10 border border-gray-200 mt-6">
+                <h3 className="text-2xl font-semibold text-gray-800 mb-4 border-b pb-2">
+                  Student Reviews ({courseData.courseRatings.length})
+                </h3>
+                <div className="space-y-4">
+                  {courseData.courseRatings.map((review, index) => (
+                    <div key={index} className="border-b border-gray-200 pb-4 last:border-b-0">
+                      <div className="flex items-center gap-3 mb-2">
+                        <div className="flex">
+                          {[...Array(5)].map((_, i) => (
+                            <img
+                              key={i}
+                              src={i < review.rating ? assets.star : assets.star_blank}
+                              alt="star"
+                              className="w-4 h-4"
+                            />
+                          ))}
+                        </div>
+                        <span className="text-gray-600 text-sm">({review.rating}/5)</span>
+                      </div>
+                      {review.comment && (
+                        <p className="text-gray-700 text-sm md:text-base">{review.comment}</p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
         <div className="max-w-course-card z-10 shadow-custom-card rounded-t md:rounded-none overflow-hidden bg-white min-w-[300px] sm:min-w-[420px]">
@@ -357,6 +489,83 @@ const CourseDetails = () => {
           </div>
         </div>
       </div>
+
+      {/* Rating Modal */}
+      {showRatingModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-lg p-6 max-w-md w-full">
+            <h3 className="text-xl font-semibold mb-4">
+              {userRating ? "Update Your Rating" : "Rate This Course"}
+            </h3>
+            
+            <div className="space-y-4">
+              {/* Star Rating */}
+              <div>
+                <p className="text-sm font-medium text-gray-700 mb-2">Select Rating</p>
+                <div className="flex gap-2">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      key={star}
+                      onClick={() => setRatingForm({ ...ratingForm, rating: star })}
+                      className="focus:outline-none transform hover:scale-110 transition"
+                    >
+                      <img
+                        src={star <= ratingForm.rating ? assets.star : assets.star_blank}
+                        alt={`${star} star`}
+                        className="w-8 h-8 cursor-pointer"
+                      />
+                    </button>
+                  ))}
+                </div>
+                {ratingForm.rating > 0 && (
+                  <p className="text-sm text-gray-600 mt-1">
+                    {ratingForm.rating} out of 5 stars
+                  </p>
+                )}
+              </div>
+
+              {/* Comment */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Review (Optional)
+                </label>
+                <textarea
+                  value={ratingForm.comment}
+                  onChange={(e) => setRatingForm({ ...ratingForm, comment: e.target.value })}
+                  placeholder="Share your experience with this course..."
+                  className="w-full border rounded-lg px-3 py-2 text-sm resize-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  rows="4"
+                />
+              </div>
+
+              {/* Buttons */}
+              <div className="flex gap-3 pt-2">
+                <button
+                  onClick={handleSubmitRating}
+                  disabled={submitingRating || ratingForm.rating === 0}
+                  className="flex-1 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition"
+                >
+                  {submitingRating ? "Submitting..." : userRating ? "Update Rating" : "Submit Rating"}
+                </button>
+                <button
+                  onClick={() => {
+                    setShowRatingModal(false);
+                    if (userRating) {
+                      setRatingForm({ rating: userRating.rating, comment: userRating.comment || "" });
+                    } else {
+                      setRatingForm({ rating: 0, comment: "" });
+                    }
+                  }}
+                  className="flex-1 bg-gray-300 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-400 transition"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       <Footer />
     </>
   ) : loading ? (

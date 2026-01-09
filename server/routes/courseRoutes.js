@@ -15,6 +15,10 @@ import {
     deleteChapter,
     updateLecture,
     deleteLecture,
+    updatePdf,
+    deletePdf,
+    addOrUpdateRating,
+    getUserRating,
 } from "../controllers/courseController.js";
 import { isAuthenticated } from "../middlewares/authMiddleware.js";
 import upload from "../configs/multer.js";
@@ -71,6 +75,8 @@ router.post("/create", isAuthenticated, createCourse);
 router.post("/add-chapter", isAuthenticated, addChapter);
 router.post("/add-lecture", isAuthenticated, addLecture);
 router.post("/add-pdf", isAuthenticated, addPdf);
+router.put("/update-pdf", isAuthenticated, updatePdf);
+router.delete("/delete-pdf", isAuthenticated, deletePdf);
 router.put("/update-chapter", isAuthenticated, updateChapter);
 router.delete("/delete-chapter", isAuthenticated, deleteChapter);
 router.put("/update-lecture", isAuthenticated, updateLecture);
@@ -82,5 +88,9 @@ router.post("/enroll", isAuthenticated, enrollCourse);
 router.get("/user/enrollments", isAuthenticated, getUserEnrolledCourses);
 router.get("/:courseId/check-enrollment", isAuthenticated, checkEnrollment);
 router.get("/:id/content", isAuthenticated, getCourseContent);
+
+// Rating routes
+router.post("/rate", isAuthenticated, addOrUpdateRating);
+router.get("/:courseId/user-rating", isAuthenticated, getUserRating);
 
 export default router;

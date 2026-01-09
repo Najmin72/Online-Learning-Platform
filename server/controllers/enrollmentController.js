@@ -181,11 +181,21 @@ export const getCourseStudents = async (req, res) => {
         // Get all enrollments for this course
         const enrollments = await Enrollment.find({ course: courseId })
             .populate("student", "name email imageUrl")
+            .populate("course", "courseTitle")
             .sort({ enrolledAt: -1 });
+
+        // Transform data to include courseTitle at the top level for easier access
+        const formattedEnrollments = enrollments.map(enrollment => ({
+            _id: enrollment._id,
+            student: enrollment.student,
+            courseTitle: enrollment.course?.courseTitle || "Unknown Course",
+            enrolledAt: enrollment.enrolledAt,
+            progress: enrollment.progress,
+        }));
 
         res.json({
             success: true,
-            data: enrollments,
+            data: formattedEnrollments,
         });
     } catch (error) {
         res.status(500).json({

@@ -207,6 +207,69 @@ export const addPdf = async (req, res) => {
     }
 };
 
+// Update PDF
+export const updatePdf = async (req, res) => {
+    try {
+        const { courseId, pdfIndex, pdfTitle, pdfUrl } = req.body;
+        const userId = req.userId;
+
+        const course = await Course.findById(courseId);
+
+        if (!course) {
+            return res.status(404).json({ success: false, message: "Course not found" });
+        }
+
+        if (course.instructor.toString() !== userId) {
+            return res.status(403).json({ success: false, message: "Only the course instructor can update PDFs" });
+        }
+
+        if (!course.coursePdfs[pdfIndex]) {
+            return res.status(404).json({ success: false, message: "PDF not found" });
+        }
+
+        course.coursePdfs[pdfIndex] = {
+            pdfTitle,
+            pdfUrl,
+            uploadedAt: Date.now(),
+        };
+
+        await course.save();
+
+        res.json({ success: true, message: "PDF updated successfully", data: course });
+    } catch (error) {
+        res.status(500).json({ success: false, message: error.message });
+    }
+};
+
+// Delete PDF
+export const deletePdf = async (req, res) => {
+    try {
+        const { courseId, pdfIndex } = req.body;
+        const userId = req.userId;
+
+        const course = await Course.findById(courseId);
+
+        if (!course) {
+            return res.status(404).json({ success: false, message: "Course not found" });
+        }
+
+        if (course.instructor.toString() !== userId) {
+            return res.status(403).json({ success: false, message: "Only the course instructor can delete PDFs" });
+        }
+
+        if (!course.coursePdfs[pdfIndex]) {
+            return res.status(404).json({ success: false, message: "PDF not found" });
+        }
+
+        course.coursePdfs.splice(pdfIndex, 1);
+        await course.save();
+
+        res.json({ success: true, message: "PDF deleted successfully", data: course });
+    } catch (error) {
+        res.status(500).json({ success: false, message: error.message });
+    }
+};
+
 // Get all courses (public - limited info)
 export const getAllCourses = async (req, res) => {
     try {
@@ -694,6 +757,114 @@ export const deleteLecture = async (req, res) => {
             success: true,
             message: "Lecture deleted successfully",
             data: course,
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};
+
+// Add or Update Course Rating (Enrolled students only)
+export const addOrUpdateRating = async (req, res) => {
+    try {
+        const { courseId, rating, comment } = req.body;
+        const userId = req.userId;
+
+        // Validate rating
+        if (!rating || rating < 1 || rating > 5) {
+            return res.status(400).json({
+                success: false,
+                message: "Rating must be between 1 and 5",
+            });
+        }
+
+        const course = await Course.findById(courseId);
+
+        if (!course) {
+            return res.status(404).json({
+                success: false,
+                message: "Course not found",
+            });
+        }
+
+        // Check if user is enrolled in the course
+        const enrollment = await Enrollment.findOne({
+            student: userId,
+            course: courseId,
+        });
+
+        if (!enrollment) {
+            return res.status(403).json({
+                success: false,
+                message: "You must be enrolled in this course to rate it",
+            });
+        }
+
+        // Check if user has already rated
+        const existingRatingIndex = course.courseRatings.findIndex(
+            (r) => r.userId.toString() === userId
+        );
+
+        if (existingRatingIndex !== -1) {
+            // Update existing rating
+            course.courseRatings[existingRatingIndex] = {
+                userId,
+                rating,
+                comment: comment || "",
+            };
+        } else {
+            // Add new rating
+            course.courseRatings.push({
+                userId,
+                rating,
+                comment: comment || "",
+            });
+        }
+
+        await course.save();
+
+        // Populate the updated course with user details for ratings
+        const updatedCourse = await Course.findById(courseId)
+            .populate("instructor", "name email imageUrl")
+            .populate("courseRatings.userId", "name imageUrl");
+
+        res.json({
+            success: true,
+            message: existingRatingIndex !== -1 ? "Rating updated successfully" : "Rating added successfully",
+            data: updatedCourse,
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};
+
+// Get user's rating for a course
+export const getUserRating = async (req, res) => {
+    try {
+        const { courseId } = req.params;
+        const userId = req.userId;
+
+        const course = await Course.findById(courseId);
+
+        if (!course) {
+            return res.status(404).json({
+                success: false,
+                message: "Course not found",
+            });
+        }
+
+        const userRating = course.courseRatings.find(
+            (r) => r.userId.toString() === userId
+        );
+
+        res.json({
+            success: true,
+            data: userRating || null,
         });
     } catch (error) {
         res.status(500).json({

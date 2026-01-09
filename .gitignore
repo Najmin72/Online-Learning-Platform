@@ -1,6 +1,2 @@
 node_modules
 server/uploads/
-client/dist/
-.env
-*.log
-.DS_Store

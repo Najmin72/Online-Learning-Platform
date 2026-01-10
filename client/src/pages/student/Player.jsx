@@ -20,6 +20,8 @@ const Player = () => {
   const [userRating, setUserRating] = useState(null);
   const [ratingForm, setRatingForm] = useState({ rating: 0, comment: "" });
   const [submitingRating, setSubmitingRating] = useState(false);
+  const [quizzes, setQuizzes] = useState([]);
+  const [quizAttempts, setQuizAttempts] = useState({});
 
   const getCourseData = async () => {
     try {
@@ -59,6 +61,43 @@ const Player = () => {
     } catch (error) {
       console.log("Error fetching user rating:", error);
     }
+  };
+
+  const fetchQuizzes = async () => {
+    try {
+      const response = await api.get(`/quizzes/course/${courseId}`);
+      if (response.data.success) {
+        setQuizzes(response.data.data);
+        // Fetch attempts for each quiz
+        response.data.data.forEach((quiz) => {
+          fetchQuizAttempts(quiz._id);
+        });
+      }
+    } catch (error) {
+      console.error("Error fetching quizzes:", error);
+    }
+  };
+
+  const fetchQuizAttempts = async (quizId) => {
+    try {
+      const response = await api.get(`/quizzes/${quizId}/my-attempts`);
+      if (response.data.success) {
+        setQuizAttempts((prev) => ({
+          ...prev,
+          [quizId]: response.data.data,
+        }));
+      }
+    } catch (error) {
+      console.error("Error fetching attempts:", error);
+    }
+  };
+
+  const getBestAttempt = (quizId) => {
+    const attempts = quizAttempts[quizId] || [];
+    if (attempts.length === 0) return null;
+    return attempts.reduce((best, current) =>
+      current.percentage > best.percentage ? current : best
+    );
   };
 
   const handleSubmitRating = async () => {
@@ -151,6 +190,7 @@ const Player = () => {
       getCourseData();
       fetchProgress();
       fetchUserRating();
+      fetchQuizzes();
     }
   }, [courseId, user]);
 
@@ -274,6 +314,89 @@ const Player = () => {
                   </a>
                 </div>
               ))}
+            </div>
+          </div>
+        )}
+
+        {/* Quizzes Section */}
+        {quizzes && quizzes.length > 0 && (
+          <div className="mt-6">
+            <h3 className='text-lg font-semibold mb-3'>Course Quizzes</h3>
+            <div className="space-y-3">
+              {quizzes.map((quiz) => {
+                const bestAttempt = getBestAttempt(quiz._id);
+                const attempts = quizAttempts[quiz._id] || [];
+
+                return (
+                  <div key={quiz._id} className="bg-white border rounded-lg p-4 hover:shadow-md transition">
+                    <div className="flex items-start justify-between mb-3">
+                      <div className="flex-1">
+                        <h4 className="font-semibold text-gray-900 mb-1">{quiz.quizTitle}</h4>
+                        <p className="text-sm text-gray-600 mb-2">{quiz.quizDescription}</p>
+                        <div className="flex flex-wrap gap-3 text-xs text-gray-500">
+                          <span className="flex items-center gap-1">
+                            <span className="font-medium">Questions:</span> {quiz.questions?.length}
+                          </span>
+                          <span className="flex items-center gap-1">
+                            <span className="font-medium">Duration:</span> {quiz.duration} min
+                          </span>
+                          <span className="flex items-center gap-1">
+                            <span className="font-medium">Passing:</span> {quiz.passingScore}%
+                          </span>
+                          <span className="flex items-center gap-1">
+                            <span className="font-medium">Attempts:</span> {attempts.length}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {bestAttempt && (
+                      <div className="bg-gradient-to-r from-blue-50 to-purple-50 rounded-lg p-3 mb-3">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-3">
+                            <span className="text-sm text-gray-600">Best Score:</span>
+                            <span className="text-lg font-bold text-gray-900">
+                              {bestAttempt.percentage.toFixed(1)}%
+                            </span>
+                            <span
+                              className={`px-2 py-1 rounded-full text-xs font-semibold ${
+                                bestAttempt.passed
+                                  ? "bg-green-100 text-green-800"
+                                  : "bg-red-100 text-red-800"
+                              }`}
+                            >
+                              {bestAttempt.passed ? "Passed" : "Failed"}
+                            </span>
+                          </div>
+                          <button
+                            onClick={() => navigate(`/student/quiz-results/${quiz._id}`)}
+                            className="text-xs text-blue-600 hover:text-blue-800 underline"
+                          >
+                            View All
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => navigate(`/student/quiz/${quiz._id}`)}
+                        className="flex-1 py-2 px-4 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition text-sm font-medium"
+                      >
+                        {attempts.length > 0 ? "Retake Quiz" : "Start Quiz"}
+                      </button>
+                      {attempts.length > 0 && (
+                        <button
+                          onClick={() => navigate(`/student/quiz-results/${quiz._id}`)}
+                          className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition text-sm font-medium"
+                        >
+                          Results
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
         )}

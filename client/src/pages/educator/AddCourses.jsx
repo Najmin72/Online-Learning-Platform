@@ -276,9 +276,23 @@ const AddCourses = () => {
         const QuillModule = await import("quill");
         await import("quill/dist/quill.snow.css");
         if (!mounted) return;
+        
+        // Initialize Quill with more toolbar options
         quillRef.current = new QuillModule.default(editorRef.current, {
           theme: "snow",
           placeholder: "Write course description here...",
+          modules: {
+            toolbar: [
+              [{ 'header': [1, 2, 3, 4, 5, 6, false] }],
+              ['bold', 'italic', 'underline', 'strike'],
+              [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+              [{ 'indent': '-1'}, { 'indent': '+1' }],
+              [{ 'color': [] }, { 'background': [] }],
+              [{ 'align': [] }],
+              ['link', 'image'],
+              ['clean']
+            ]
+          }
         });
       }
     };

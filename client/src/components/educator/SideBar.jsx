@@ -10,6 +10,7 @@ const SideBar = () => {
     { name: "Dashboard", path: "/educator", icon: assets.home_icon },
     { name: "Add Course", path: "/educator/add-courses", icon: assets.add_icon },
     { name: "My Courses", path: "/educator/my-courses", icon: assets.my_course_icon },
+    { name: "Manage Quizzes", path: "/educator/manage-quizzes", icon: assets.lesson_icon },
     { name: "Student Enrolled", path: "/educator/students-enrolled", icon: assets.person_tick_icon },
   ];
 

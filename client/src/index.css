@@ -3,3 +3,132 @@
 * {
   font-family: Outfit;
 }
+
+/* Quill Editor Styles for Display */
+.ql-editor {
+  padding: 0;
+  overflow: visible;
+  line-height: 1.6;
+}
+
+.ql-editor strong {
+  font-weight: 700;
+}
+
+.ql-editor em {
+  font-style: italic;
+}
+
+.ql-editor u {
+  text-decoration: underline;
+}
+
+.ql-editor s {
+  text-decoration: line-through;
+}
+
+.ql-editor ul, .ql-editor ol {
+  padding-left: 1.5em;
+  margin: 0.5em 0;
+}
+
+.ql-editor ul li {
+  list-style-type: disc;
+}
+
+.ql-editor ol li {
+  list-style-type: decimal;
+}
+
+.ql-editor li {
+  margin: 0.25em 0;
+}
+
+.ql-editor h1 {
+  font-size: 2em;
+  font-weight: 700;
+  margin: 0.67em 0;
+}
+
+.ql-editor h2 {
+  font-size: 1.5em;
+  font-weight: 700;
+  margin: 0.75em 0;
+}
+
+.ql-editor h3 {
+  font-size: 1.17em;
+  font-weight: 700;
+  margin: 0.83em 0;
+}
+
+.ql-editor h4 {
+  font-size: 1em;
+  font-weight: 700;
+  margin: 1em 0;
+}
+
+.ql-editor h5 {
+  font-size: 0.83em;
+  font-weight: 700;
+  margin: 1.5em 0;
+}
+
+.ql-editor h6 {
+  font-size: 0.67em;
+  font-weight: 700;
+  margin: 2.33em 0;
+}
+
+.ql-editor p {
+  margin: 0.5em 0;
+}
+
+.ql-editor a {
+  color: #2563eb;
+  text-decoration: underline;
+}
+
+.ql-editor blockquote {
+  border-left: 4px solid #ccc;
+  margin: 1em 0;
+  padding-left: 1em;
+  font-style: italic;
+}
+
+.ql-editor .ql-indent-1 {
+  padding-left: 3em;
+}
+
+.ql-editor .ql-indent-2 {
+  padding-left: 6em;
+}
+
+.ql-editor .ql-indent-3 {
+  padding-left: 9em;
+}
+
+.ql-editor .ql-align-center {
+  text-align: center;
+}
+
+.ql-editor .ql-align-right {
+  text-align: right;
+}
+
+.ql-editor .ql-align-justify {
+  text-align: justify;
+}
+
+/* Preview styles (for truncated descriptions) */
+.ql-editor-preview strong {
+  font-weight: 700;
+}
+
+.ql-editor-preview em {
+  font-style: italic;
+}
+
+.ql-editor-preview u {
+  text-decoration: underline;
+}

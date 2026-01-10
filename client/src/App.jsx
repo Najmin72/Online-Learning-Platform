@@ -14,6 +14,10 @@ import Loading from "./pages/student/Loading";
 import Profile from "./pages/student/Profile";
 import CourseDocs from "./pages/CourseDocs";
 import CourseQuiz from "./pages/CourseQuiz";
+import CourseQuizzes from "./pages/student/CourseQuizzes";
+import TakeQuiz from "./pages/student/TakeQuiz";
+import QuizResult from "./pages/student/QuizResult";
+import QuizResults from "./pages/student/QuizResults";
 
 import Educator from "./pages/educator/Educator";
 import Dashboard from "./pages/educator/Dashboard";
@@ -21,6 +25,8 @@ import AddCourses from "./pages/educator/AddCourses";
 import MyCourses from "./pages/educator/MyCourses";
 import ManageCourse from "./pages/educator/ManageCourse";
 import StudentsEnrolled from "./pages/educator/StudentsEnrolled";
+import ManageQuizzes from "./pages/educator/ManageQuizzes";
+import QuizAttempts from "./pages/educator/QuizAttempts";
 
 import Login from "./components/Login";
 import Signup from "./components/Signup";
@@ -71,6 +77,12 @@ const App = () => {
         <Route path="/loading/:path" element={<Loading />} />
         <Route path="/course/:id/docs" element={<CourseDocs />} />
         <Route path="/course/:id/quiz" element={<CourseQuiz />} />
+        
+        {/* Student Quiz Routes */}
+        <Route path="/student/course-quizzes/:courseId" element={<CourseQuizzes />} />
+        <Route path="/student/quiz/:quizId" element={<TakeQuiz />} />
+        <Route path="/student/quiz-result/:attemptId" element={<QuizResult />} />
+        <Route path="/student/quiz-results/:quizId" element={<QuizResults />} />
       </Route>
       <Route path="/educator" element={
         <ProtectedRoute requiredRole="educator">
@@ -82,6 +94,10 @@ const App = () => {
         <Route path="my-courses" element={<MyCourses />} />
         <Route path="manage-course/:courseId" element={<ManageCourse />} />
         <Route path="students-enrolled" element={<StudentsEnrolled />} />
+        
+        {/* Educator Quiz Routes */}
+        <Route path="manage-quizzes" element={<ManageQuizzes />} />
+        <Route path="quiz-attempts/:quizId" element={<QuizAttempts />} />
       </Route>
 
       <Route path="*" element={<h1 className="text-center mt-20 text-3xl">404 Not Found</h1>} />

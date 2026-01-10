@@ -22,6 +22,8 @@ const CourseDetails = () => {
   const [userRating, setUserRating] = useState(null);
   const [ratingForm, setRatingForm] = useState({ rating: 0, comment: "" });
   const [submitingRating, setSubmitingRating] = useState(false);
+  const [quizzes, setQuizzes] = useState([]);
+  const [quizAttempts, setQuizAttempts] = useState({});
   const {
     allCourses,
     calculateRating,
@@ -109,6 +111,44 @@ const CourseDetails = () => {
     }
   };
 
+  const fetchQuizzes = async () => {
+    if (!isAlreadyEnrolled) return;
+    try {
+      const response = await api.get(`/quizzes/course/${id}`);
+      if (response.data.success) {
+        setQuizzes(response.data.data);
+        // Fetch attempts for each quiz
+        response.data.data.forEach((quiz) => {
+          fetchQuizAttempts(quiz._id);
+        });
+      }
+    } catch (error) {
+      console.error("Error fetching quizzes:", error);
+    }
+  };
+
+  const fetchQuizAttempts = async (quizId) => {
+    try {
+      const response = await api.get(`/quizzes/${quizId}/my-attempts`);
+      if (response.data.success) {
+        setQuizAttempts((prev) => ({
+          ...prev,
+          [quizId]: response.data.data,
+        }));
+      }
+    } catch (error) {
+      console.error("Error fetching attempts:", error);
+    }
+  };
+
+  const getBestAttempt = (quizId) => {
+    const attempts = quizAttempts[quizId] || [];
+    if (attempts.length === 0) return null;
+    return attempts.reduce((best, current) =>
+      current.percentage > best.percentage ? current : best
+    );
+  };
+
   // Submit or update rating
   const handleSubmitRating = async () => {
     if (ratingForm.rating === 0) {
@@ -175,6 +215,12 @@ const CourseDetails = () => {
     }
   }, [courseData, user]);
 
+  useEffect(() => {
+    if (isAlreadyEnrolled && id) {
+      fetchQuizzes();
+    }
+  }, [isAlreadyEnrolled, id]);
+
   const toggleSection = (index) => {
     setOpenSections((prev) => ({ ...prev, [index]: !prev[index] }));
   };
@@ -206,7 +252,7 @@ const CourseDetails = () => {
             {courseData.courseTitle}
           </h1>
           <p
-            className="pt-4 md:text-base text-sm"
+            className="pt-4 md:text-base text-sm ql-editor-preview"
             dangerouslySetInnerHTML={{
               __html: courseData.courseDescription.slice(0, 200),
             }}
@@ -320,7 +366,7 @@ const CourseDetails = () => {
                 Course Description
               </h3>
               <div
-                className="prose prose-sm md:prose-base max-w-none prose-blue"
+                className="ql-editor prose prose-sm md:prose-base max-w-none prose-blue"
                 dangerouslySetInnerHTML={{
                   __html: courseData.courseDescription,
                 }}
@@ -372,6 +418,103 @@ const CourseDetails = () => {
                     </button>
                   </div>
                 )}
+              </div>
+            )}
+
+            {/* Quizzes Section - Only show for enrolled students */}
+            {isAlreadyEnrolled && quizzes && quizzes.length > 0 && (
+              <div className="bg-white shadow-md rounded-2xl p-6 md:p-10 border border-gray-200 mt-6">
+                <h3 className="text-2xl font-semibold text-gray-800 mb-4 border-b pb-2">
+                  Course Quizzes
+                </h3>
+                <div className="space-y-4">
+                  {quizzes.map((quiz) => {
+                    const bestAttempt = getBestAttempt(quiz._id);
+                    const attempts = quizAttempts[quiz._id] || [];
+
+                    return (
+                      <div key={quiz._id} className="border border-gray-200 rounded-xl p-5 hover:shadow-md transition">
+                        <div className="flex items-start justify-between mb-3">
+                          <div className="flex-1">
+                            <h4 className="text-xl font-semibold text-gray-900 mb-2">{quiz.quizTitle}</h4>
+                            <p className="text-gray-600 mb-3">{quiz.quizDescription}</p>
+                            <div className="flex flex-wrap gap-4 text-sm text-gray-500">
+                              <span className="flex items-center gap-1">
+                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                                </svg>
+                                <span className="font-medium">{quiz.questions?.length}</span> Questions
+                              </span>
+                              <span className="flex items-center gap-1">
+                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                                <span className="font-medium">{quiz.duration}</span> min
+                              </span>
+                              <span className="flex items-center gap-1">
+                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                                Passing: <span className="font-medium">{quiz.passingScore}%</span>
+                              </span>
+                              <span className="flex items-center gap-1">
+                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                                </svg>
+                                <span className="font-medium">{attempts.length}</span> Attempts
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {bestAttempt && (
+                          <div className="bg-gradient-to-r from-blue-50 to-purple-50 rounded-lg p-4 mb-4">
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center gap-4">
+                                <span className="text-sm text-gray-600">Your Best Score:</span>
+                                <span className="text-2xl font-bold text-gray-900">
+                                  {bestAttempt.percentage.toFixed(1)}%
+                                </span>
+                                <span
+                                  className={`px-3 py-1 rounded-full text-sm font-semibold ${
+                                    bestAttempt.passed
+                                      ? "bg-green-100 text-green-800"
+                                      : "bg-red-100 text-red-800"
+                                  }`}
+                                >
+                                  {bestAttempt.passed ? "✓ Passed" : "✗ Failed"}
+                                </span>
+                              </div>
+                              <button
+                                onClick={() => navigate(`/student/quiz-results/${quiz._id}`)}
+                                className="text-sm text-blue-600 hover:text-blue-800 underline"
+                              >
+                                View All Attempts
+                              </button>
+                            </div>
+                          </div>
+                        )}
+
+                        <div className="flex gap-3">
+                          <button
+                            onClick={() => navigate(`/student/quiz/${quiz._id}`)}
+                            className="flex-1 py-3 px-4 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition font-medium"
+                          >
+                            {attempts.length > 0 ? "Retake Quiz" : "Start Quiz"}
+                          </button>
+                          {attempts.length > 0 && (
+                            <button
+                              onClick={() => navigate(`/student/quiz-results/${quiz._id}`)}
+                              className="px-6 py-3 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition font-medium"
+                            >
+                              View Results
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             )}
 

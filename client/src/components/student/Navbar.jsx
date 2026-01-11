@@ -73,6 +73,14 @@ const Navbar = () => {
       {/* Desktop Menu */}
       <div className="hidden md:flex items-center gap-5 text-gray-500">
         <div className="flex items-center gap-5">
+          {user && user.role === 'admin' && (
+            <button
+              onClick={() => navigate("/admin")}
+              className="hover:text-blue-600 transition"
+            >
+              Admin Dashboard
+            </button>
+          )}
           {user && user.role === 'educator' && (
             <button
               onClick={() => navigate("/educator")}
@@ -81,7 +89,7 @@ const Navbar = () => {
               Educator Dashboard
             </button>
           )}
-          {user && user.role !== 'educator' && (
+          {user && user.role === 'student' && (
             <Link to="/my-enrollments" className="hover:text-blue-600 transition">
               My Enrollments
             </Link>
@@ -167,6 +175,14 @@ const Navbar = () => {
       {/* Mobile Menu */}
       <div className="md:hidden flex items-center gap-2 sm:gap-5 text-gray-500">
         <div className="flex items-center gap-1 sm:gap-2 max-sm:text-xs">
+          {user && user.role === 'admin' && (
+            <button
+              onClick={() => navigate("/admin")}
+              className="hover:text-blue-600 transition"
+            >
+              Dashboard
+            </button>
+          )}
           {user && user.role === 'educator' && (
             <button
               onClick={() => navigate("/educator")}
@@ -175,7 +191,7 @@ const Navbar = () => {
               Dashboard
             </button>
           )}
-          {user && user.role !== 'educator' && (
+          {user && user.role === 'student' && (
             <Link to="/my-enrollments" className="hover:text-blue-600 transition">
               Enrollments
             </Link>

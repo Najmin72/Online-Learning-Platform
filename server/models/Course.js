@@ -66,6 +66,23 @@ const courseSchema = new mongoose.Schema(
                 comment: String,
             },
         ],
+        isActive: {
+            type: Boolean,
+            default: true,
+        },
+        deactivatedAt: {
+            type: Date,
+            default: null,
+        },
+        deactivatedBy: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "User",
+            default: null,
+        },
+        deactivationReason: {
+            type: String,
+            default: "",
+        },
     },
     { timestamps: true }
 );

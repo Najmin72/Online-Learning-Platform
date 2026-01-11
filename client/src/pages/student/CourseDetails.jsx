@@ -182,6 +182,13 @@ const CourseDetails = () => {
   const handleEnroll = async () => {
     if (!user) {
       alert("Please login to enroll in courses");
+      navigate('/login');
+      return;
+    }
+
+    // Check if user is a student
+    if (user.role !== 'student') {
+      alert("Only students can enroll in courses");
       return;
     }
 
@@ -600,20 +607,45 @@ const CourseDetails = () => {
               </div>
             </div>
 
-            <button
-              onClick={handleEnroll}
-              disabled={isAlreadyEnrolled || enrollLoading}
-              className="md:mt-6 mt-4 w-full py-3 rounded-2xl bg-blue-600 text-white font-medium hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition"
-            >
-              {enrollLoading ? 'Enrolling...' : isAlreadyEnrolled ? 'Already Enrolled' : 'Enroll Now'}
-            </button>
+            {/* Enroll Button - Only show for students */}
+            {user && user.role === 'student' && (
+              <>
+                <button
+                  onClick={handleEnroll}
+                  disabled={isAlreadyEnrolled || enrollLoading}
+                  className="md:mt-6 mt-4 w-full py-3 rounded-2xl bg-blue-600 text-white font-medium hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition"
+                >
+                  {enrollLoading ? 'Enrolling...' : isAlreadyEnrolled ? 'Already Enrolled' : 'Enroll Now'}
+                </button>
 
-            {isAlreadyEnrolled && (
+                {isAlreadyEnrolled && (
+                  <button
+                    onClick={handleGoToCourse}
+                    className="mt-3 w-full py-3 rounded-2xl bg-green-600 text-white font-medium hover:bg-green-700 transition"
+                  >
+                    Go to Course
+                  </button>
+                )}
+              </>
+            )}
+
+            {/* Message for non-students */}
+            {user && user.role !== 'student' && (
+              <div className="md:mt-6 mt-4 w-full py-3 px-4 rounded-2xl bg-gray-100 text-gray-600 text-center border border-gray-300">
+                Need student account to enroll.
+              </div>
+            )}
+
+            {/* Message for non-logged in users */}
+            {!user && (
               <button
-                onClick={handleGoToCourse}
-                className="mt-3 w-full py-3 rounded-2xl bg-green-600 text-white font-medium hover:bg-green-700 transition"
+                onClick={() => {
+                  alert("Please login as a student to enroll in courses");
+                  navigate('/login');
+                }}
+                className="md:mt-6 mt-4 w-full py-3 rounded-2xl bg-blue-600 text-white font-medium hover:bg-blue-700 transition"
               >
-                Go to Course
+                Login to Enroll
               </button>
             )}
 

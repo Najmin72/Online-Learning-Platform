@@ -273,13 +273,14 @@ export const deletePdf = async (req, res) => {
 // Get all courses (public - limited info)
 export const getAllCourses = async (req, res) => {
     try {
-        console.log("📚 Fetching all courses from database...");
-        const courses = await Course.find()
+        console.log("📚 Fetching all active courses from database...");
+        // Only fetch courses that are active (not deactivated by admin)
+        const courses = await Course.find({ isActive: true })
             .populate("instructor", "name email imageUrl");
             // Note: We include courseContent for display but individual lecture URLs 
             // will be hidden in getCourseById for non-enrolled users
 
-        console.log(`✅ Found ${courses.length} courses`);
+        console.log(`✅ Found ${courses.length} active courses`);
         
         res.json({
             success: true,
@@ -305,6 +306,14 @@ export const getCourseById = async (req, res) => {
             return res.status(404).json({
                 success: false,
                 message: "Course not found",
+            });
+        }
+
+        // Check if course is active
+        if (!course.isActive) {
+            return res.status(403).json({
+                success: false,
+                message: "This course is currently unavailable",
             });
         }
 

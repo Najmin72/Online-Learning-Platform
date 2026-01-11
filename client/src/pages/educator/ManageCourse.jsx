@@ -318,7 +318,7 @@ const ManageCourse = () => {
           />
           <div className="flex-1">
             <h2 className="text-lg font-semibold mb-2">{course.courseTitle}</h2>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm mb-4">
               <div>
                 <span className="text-gray-500">Price:</span>
                 <p className="font-medium">${course.coursePrice}</p>
@@ -337,6 +337,22 @@ const ManageCourse = () => {
                   {course.courseContent?.reduce((total, ch) => total + ch.chapterContent.length, 0) || 0}
                 </p>
               </div>
+            </div>
+            
+            {/* Quick Actions */}
+            <div className="flex gap-3 mt-4">
+              <button
+                onClick={() => navigate(`/educator/manage-assignments/${courseId}`)}
+                className="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 text-sm"
+              >
+                📝 Manage Assignments
+              </button>
+              <button
+                onClick={() => navigate(`/educator/manage-quizzes`)}
+                className="bg-purple-600 text-white px-4 py-2 rounded hover:bg-purple-700 text-sm"
+              >
+                📋 Manage Quizzes
+              </button>
             </div>
           </div>
         </div>

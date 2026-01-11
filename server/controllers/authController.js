@@ -16,7 +16,7 @@ export const signup = async (req, res) => {
     }
 
     // Validate role
-    const validRoles = ["student", "educator"];
+    const validRoles = ["student", "educator", "admin"];
     const userRole = validRoles.includes(role) ? role : "student";
 
     // Check if user already exists

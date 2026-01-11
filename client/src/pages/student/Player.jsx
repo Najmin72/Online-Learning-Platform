@@ -22,6 +22,8 @@ const Player = () => {
   const [submitingRating, setSubmitingRating] = useState(false);
   const [quizzes, setQuizzes] = useState([]);
   const [quizAttempts, setQuizAttempts] = useState({});
+  const [assignments, setAssignments] = useState([]);
+  const [submissions, setSubmissions] = useState({});
 
   const getCourseData = async () => {
     try {
@@ -400,6 +402,16 @@ const Player = () => {
             </div>
           </div>
         )}
+
+        {/* Assignments Section */}
+        <div className="mt-6">
+          <button
+            onClick={() => navigate(`/student/course-assignments/${courseId}`)}
+            className="w-full bg-green-600 text-white px-4 py-3 rounded-lg hover:bg-green-700 transition font-medium flex items-center justify-center gap-2"
+          >
+            📝 View Assignments
+          </button>
+        </div>
 
         {/* Rate Course Section */}
         <div className="mt-6 p-4 bg-gradient-to-r from-blue-50 to-purple-50 border border-blue-200 rounded-lg">

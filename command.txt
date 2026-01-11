@@ -1,0 +1,19 @@
+Email: admin@example.com
+Password: 123456
+Role: admin
+
+
+docker exec -it lms-mongodb mongosh -u admin -p admin123
+
+use lms_db
+
+db.users.insertOne({
+  name: "Admin User",
+  email: "admin@example.com",
+  password: "$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy",
+  role: "admin",
+  imageUrl: "",
+  isApproved: true,
+  createdAt: new Date(),
+  updatedAt: new Date()
+})

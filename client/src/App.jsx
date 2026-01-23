@@ -37,6 +37,9 @@ import Login from "./components/Login";
 import Signup from "./components/Signup";
 import ForgotPassword from "./components/ForgotPassword";
 import ResetPassword from "./components/ResetPassword";
+import ContactUs from "./pages/student/ContactUs";
+import Privacy from "./pages/student/Privacy";
+import TermsOfService from "./pages/student/TermsOfService";
 
 const App = () => {
   const location = useLocation();
@@ -75,6 +78,9 @@ const App = () => {
         <Route path="/login" element={<Login />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password/:token" element={<ResetPassword />} />
+        <Route path="/contact" element={<ContactUs />} />
+        <Route path="/privacy-policy" element={<Privacy />} />
+        <Route path="/terms" element={<TermsOfService />} />
 
         <Route path="/" element={<Home />} />
         <Route path="/course-list" element={<CoursesList />} />

@@ -1,13 +1,15 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useContext } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import api from "../../utils/api";
 import { toast } from "react-toastify";
 import Loading from "../../components/student/Loading";
 import { assets } from "../../assets/assets";
+import { AppContext } from "../../context/AppContext";
 
 const ManageAssignments = () => {
   const { courseId } = useParams();
   const navigate = useNavigate();
+  const { allCourses, user } = useContext(AppContext);
   
   const [course, setCourse] = useState(null);
   const [assignments, setAssignments] = useState([]);
@@ -17,6 +19,7 @@ const ManageAssignments = () => {
   const [selectedAssignment, setSelectedAssignment] = useState(null);
   const [showGradeModal, setShowGradeModal] = useState(false);
   const [selectedSubmission, setSelectedSubmission] = useState(null);
+  const [myCourses, setMyCourses] = useState([]);
   
   const [formData, setFormData] = useState({
     assignmentTitle: "",
@@ -32,8 +35,17 @@ const ManageAssignments = () => {
 
   // Fetch course and assignments
   useEffect(() => {
-    fetchCourseAndAssignments();
-  }, [courseId]);
+    if (courseId) {
+      fetchCourseAndAssignments();
+    } else {
+      // Filter courses created by this educator
+      if (user && allCourses.length > 0) {
+        const educatorCourses = allCourses.filter(course => course.instructor?._id === user._id);
+        setMyCourses(educatorCourses);
+      }
+      setLoading(false);
+    }
+  }, [courseId, allCourses, user]);
 
   const fetchCourseAndAssignments = async () => {
     try {
@@ -151,6 +163,53 @@ const ManageAssignments = () => {
   };
 
   if (loading) return <Loading />;
+
+  // Show course selection if no courseId
+  if (!courseId) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 py-8">
+        <h1 className="text-3xl font-bold text-gray-900 mb-8">Manage Assignments</h1>
+        <p className="text-gray-600 mb-6">Select a course to manage its assignments:</p>
+        
+        {myCourses.length === 0 ? (
+          <div className="text-center py-12">
+            <p className="text-gray-500 mb-4">You haven't created any courses yet.</p>
+            <button
+              onClick={() => navigate('/educator/add-courses')}
+              className="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700"
+            >
+              Create Your First Course
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {myCourses.map((course) => (
+              <div
+                key={course._id}
+                onClick={() => navigate(`/educator/manage-assignments/${course._id}`)}
+                className="border border-gray-200 rounded-lg p-6 hover:shadow-lg cursor-pointer transition-shadow"
+              >
+                <img
+                  src={course.courseThumbnail}
+                  alt={course.courseTitle}
+                  className="w-full h-40 object-cover rounded-lg mb-4"
+                />
+                <h3 className="font-semibold text-lg text-gray-900 mb-2">
+                  {course.courseTitle}
+                </h3>
+                <p className="text-gray-600 text-sm mb-4 line-clamp-2">
+                  {course.courseDescription?.replace(/<[^>]*>/g, '')}
+                </p>
+                <button className="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700">
+                  Manage Assignments
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-8">

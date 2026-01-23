@@ -156,6 +156,7 @@ const App = () => {
         <Route path="quiz-attempts/:quizId" element={<QuizAttempts />} />
         
         {/* Educator Assignment Routes */}
+        <Route path="manage-assignments" element={<ManageAssignments />} />
         <Route path="manage-assignments/:courseId" element={<ManageAssignments />} />
       </Route>
 

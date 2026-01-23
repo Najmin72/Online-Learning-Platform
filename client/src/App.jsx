@@ -35,6 +35,8 @@ import Admin from "./pages/admin/Admin";
 
 import Login from "./components/Login";
 import Signup from "./components/Signup";
+import ForgotPassword from "./components/ForgotPassword";
+import ResetPassword from "./components/ResetPassword";
 
 const App = () => {
   const location = useLocation();
@@ -71,6 +73,8 @@ const App = () => {
       <Route element={<AppLayout />}>
         <Route path="/signup" element={<Signup />} />
         <Route path="/login" element={<Login />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password/:token" element={<ResetPassword />} />
 
         <Route path="/" element={<Home />} />
         <Route path="/course-list" element={<CoursesList />} />

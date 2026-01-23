@@ -5,6 +5,8 @@ import {
   logout,
   getCurrentUser,
   updateProfile,
+  forgotPassword,
+  resetPassword,
 } from "../controllers/authController.js";
 import { isAuthenticated } from "../middlewares/authMiddleware.js";
 import upload from "../configs/multer.js";
@@ -16,6 +18,8 @@ router.post("/login", login);
 router.post("/logout", logout);
 router.get("/me", isAuthenticated, getCurrentUser);
 router.put("/update-profile", isAuthenticated, updateProfile);
+router.post("/forgot-password", forgotPassword);
+router.post("/reset-password/:token", resetPassword);
 
 // Upload profile picture
 router.post("/upload-profile-image", isAuthenticated, upload.single("profileImage"), (req, res) => {

@@ -122,6 +122,15 @@ const Login = () => {
             </button>
           </form>
 
+          <div className="text-center mt-3">
+            <Link
+              to="/forgot-password"
+              className="text-yellow-300 text-sm font-medium hover:underline cursor-pointer"
+            >
+              Forgot Password?
+            </Link>
+          </div>
+
           <p className="text-center text-white text-sm mt-4">
             New User?{" "}
             <Link

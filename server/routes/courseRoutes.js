@@ -21,7 +21,7 @@ import {
     getUserRating,
 } from "../controllers/courseController.js";
 import { isAuthenticated } from "../middlewares/authMiddleware.js";
-import upload from "../configs/multer.js";
+import { uploadThumbnail, uploadVideo, uploadPDF } from "../configs/multer.js";
 
 const router = express.Router();
 
@@ -36,7 +36,7 @@ router.get("/:id", getCourseById);
 
 // Protected routes (require authentication)
 // Upload thumbnail
-router.post("/upload-thumbnail", isAuthenticated, upload.single("thumbnail"), (req, res) => {
+router.post("/upload-thumbnail", isAuthenticated, uploadThumbnail.single("thumbnail"), (req, res) => {
     try {
         console.log("Upload thumbnail endpoint hit");
         console.log("File received:", req.file ? "Yes" : "No");
@@ -58,11 +58,71 @@ router.post("/upload-thumbnail", isAuthenticated, upload.single("thumbnail"), (r
             data: {
                 filename: req.file.filename,
                 url: thumbnailUrl,
-                fullUrl: `http://localhost:4000${thumbnailUrl}`,
+                fullUrl: `${process.env.BASE_URL || 'http://localhost:4000'}${thumbnailUrl}`,
             },
         });
     } catch (error) {
         console.error("Upload error:", error);
+        res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+});
+
+// Upload video
+router.post("/upload-video", isAuthenticated, uploadVideo.single("video"), (req, res) => {
+    try {
+        if (!req.file) {
+            return res.status(400).json({
+                success: false,
+                message: "No video file uploaded",
+            });
+        }
+
+        const videoUrl = `/uploads/videos/${req.file.filename}`;
+        
+        res.json({
+            success: true,
+            message: "Video uploaded successfully",
+            data: {
+                filename: req.file.filename,
+                url: videoUrl,
+                fullUrl: `${process.env.BASE_URL || 'http://localhost:4000'}${videoUrl}`,
+            },
+        });
+    } catch (error) {
+        console.error("Video upload error:", error);
+        res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+});
+
+// Upload PDF
+router.post("/upload-pdf", isAuthenticated, uploadPDF.single("pdf"), (req, res) => {
+    try {
+        if (!req.file) {
+            return res.status(400).json({
+                success: false,
+                message: "No PDF file uploaded",
+            });
+        }
+
+        const pdfUrl = `/uploads/pdfs/${req.file.filename}`;
+        
+        res.json({
+            success: true,
+            message: "PDF uploaded successfully",
+            data: {
+                filename: req.file.filename,
+                url: pdfUrl,
+                fullUrl: `${process.env.BASE_URL || 'http://localhost:4000'}${pdfUrl}`,
+            },
+        });
+    } catch (error) {
+        console.error("PDF upload error:", error);
         res.status(500).json({
             success: false,
             message: error.message,

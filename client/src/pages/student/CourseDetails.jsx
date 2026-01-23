@@ -263,6 +263,12 @@ const CourseDetails = () => {
     return (match && match[7].length === 11) ? match[7] : null;
   };
 
+  // Check if video is local upload
+  const isLocalVideo = (url) => {
+    if (!url) return false;
+    return url.includes('/uploads/videos/') || url.startsWith('http://localhost:4000/uploads/videos/');
+  };
+
   return courseData ? (
     <>
       {/* Payment Modal */}
@@ -362,11 +368,23 @@ const CourseDetails = () => {
                               {lecture.lecturePreviewFree && lecture.lectureUrl && (
                                 <p 
                                   onClick={() => {
-                                    const videoId = getYouTubeVideoId(lecture.lectureUrl);
-                                    if (videoId) {
-                                      setPlayerData({ videoId });
+                                    if (isLocalVideo(lecture.lectureUrl)) {
+                                      // Local video
+                                      setPlayerData({ 
+                                        videoUrl: lecture.lectureUrl,
+                                        isLocal: true
+                                      });
                                     } else {
-                                      console.error("Invalid YouTube URL:", lecture.lectureUrl);
+                                      // YouTube video
+                                      const videoId = getYouTubeVideoId(lecture.lectureUrl);
+                                      if (videoId) {
+                                        setPlayerData({ 
+                                          videoId,
+                                          isLocal: false
+                                        });
+                                      } else {
+                                        console.error("Invalid YouTube URL:", lecture.lectureUrl);
+                                      }
                                     }
                                   }}
                                   className="text-blue-500 cursor-pointer hover:underline">
@@ -584,10 +602,23 @@ const CourseDetails = () => {
           {
             playerData ? (
               <div className="relative">
-                <YouTube videoId={playerData.videoId} opts={{ playerVars: { autoplay: 1 } }} iframeClassName="w-full aspect-video" />
+                {playerData.isLocal ? (
+                  // Local uploaded video
+                  <video 
+                    src={playerData.videoUrl} 
+                    controls 
+                    autoPlay
+                    className="w-full aspect-video bg-black"
+                  >
+                    Your browser does not support the video tag.
+                  </video>
+                ) : (
+                  // YouTube video
+                  <YouTube videoId={playerData.videoId} opts={{ playerVars: { autoplay: 1 } }} iframeClassName="w-full aspect-video" />
+                )}
                 <button
                   onClick={() => setPlayerData(null)}
-                  className="absolute top-2 right-2 bg-black/70 text-white rounded-full p-2 hover:bg-black/90 transition"
+                  className="absolute top-2 right-2 bg-black/70 text-white rounded-full p-2 hover:bg-black/90 transition z-10"
                   title="Close preview"
                 >
                   <img src={assets.cross_icon} alt="close" className="w-4 h-4 invert" />

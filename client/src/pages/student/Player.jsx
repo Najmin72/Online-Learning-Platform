@@ -175,6 +175,17 @@ const Player = () => {
     return (match && match[7].length === 11) ? match[7] : null;
   };
 
+  const isLocalVideo = (url) => {
+    if (!url) return false;
+    // Check if URL is from our server's uploads directory
+    return url.includes('/uploads/videos/') || url.startsWith('http://localhost:4000/uploads/videos/');
+  };
+
+  const isLocalPdf = (url) => {
+    if (!url) return false;
+    return url.includes('/uploads/pdfs/') || url.startsWith('http://localhost:4000/uploads/pdfs/');
+  };
+
   const playLecture = (lecture, chapterIndex, lectureIndex) => {
     setPlayerData({
       ...lecture,
@@ -457,7 +468,21 @@ const Player = () => {
         {playerData ? (
           <div className="bg-white border rounded-lg overflow-hidden">
             <div className="aspect-video bg-black">
-              {getYouTubeVideoId(playerData.lectureUrl) ? (
+              {isLocalVideo(playerData.lectureUrl) ? (
+                // Local video player
+                <video
+                  width="100%"
+                  height="100%"
+                  controls
+                  controlsList="nodownload"
+                  className="w-full h-full"
+                >
+                  <source src={playerData.lectureUrl} type="video/mp4" />
+                  <source src={playerData.lectureUrl} type="video/webm" />
+                  Your browser does not support the video tag.
+                </video>
+              ) : getYouTubeVideoId(playerData.lectureUrl) ? (
+                // YouTube video
                 <iframe
                   width="100%"
                   height="100%"

@@ -31,11 +31,17 @@ const AddCourses = () => {
     lectureUrl: "",
     lecturePreviewFree: false,
   });
+  const [lectureFile, setLectureFile] = useState(null);
+  const [uploadingVideo, setUploadingVideo] = useState(false);
+  const [uploadSource, setUploadSource] = useState("url"); // "url" or "upload"
 
   const [pdfDetails, setPdfDetails] = useState({
     pdfTitle: "",
     pdfUrl: "",
   });
+  const [pdfFile, setPdfFile] = useState(null);
+  const [uploadingPdf, setUploadingPdf] = useState(false);
+  const [pdfUploadSource, setPdfUploadSource] = useState("url"); // "url" or "upload"
 
   // Handle thumbnail file selection
   const handleThumbnailChange = async (e) => {
@@ -92,6 +98,107 @@ const AddCourses = () => {
       setThumbnailPreview('');
     } finally {
       setUploadingThumbnail(false);
+    }
+  };
+
+  // Upload video file
+  const handleVideoFileChange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    // Validate file type
+    const allowedTypes = ['video/mp4', 'video/avi', 'video/mov', 'video/wmv', 'video/flv', 'video/mkv', 'video/webm'];
+    if (!allowedTypes.includes(file.type)) {
+      toast.error('Please upload a valid video file (MP4, AVI, MOV, WMV, FLV, MKV, WebM)');
+      return;
+    }
+
+    // Validate file size (500MB max)
+    if (file.size > 500 * 1024 * 1024) {
+      toast.error('Video file size must be less than 500MB');
+      return;
+    }
+
+    setLectureFile(file);
+    await uploadVideo(file);
+  };
+
+  const uploadVideo = async (file) => {
+    setUploadingVideo(true);
+    try {
+      const formData = new FormData();
+      formData.append('video', file);
+
+      const response = await api.post('/courses/upload-video', formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+        onUploadProgress: (progressEvent) => {
+          const percentCompleted = Math.round((progressEvent.loaded * 100) / progressEvent.total);
+          console.log(`Upload Progress: ${percentCompleted}%`);
+        },
+      });
+
+      if (response.data.success) {
+        setLectureDetails({...lectureDetails, lectureUrl: response.data.data.fullUrl});
+        toast.success('Video uploaded successfully!');
+      }
+    } catch (error) {
+      console.error('Error uploading video:', error);
+      toast.error('Failed to upload video');
+      setLectureFile(null);
+    } finally {
+      setUploadingVideo(false);
+    }
+  };
+
+  // Upload PDF file
+  const handlePdfFileChange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    // Validate file type
+    if (file.type !== 'application/pdf') {
+      toast.error('Please upload a valid PDF file');
+      return;
+    }
+
+    // Validate file size (50MB max)
+    if (file.size > 50 * 1024 * 1024) {
+      toast.error('PDF file size must be less than 50MB');
+      return;
+    }
+
+    setPdfFile(file);
+    await uploadPdf(file);
+  };
+
+  const uploadPdf = async (file) => {
+    setUploadingPdf(true);
+    try {
+      const formData = new FormData();
+      formData.append('pdf', file);
+
+      const response = await api.post('/courses/upload-pdf', formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+        onUploadProgress: (progressEvent) => {
+          const percentCompleted = Math.round((progressEvent.loaded * 100) / progressEvent.total);
+          console.log(`Upload Progress: ${percentCompleted}%`);
+        },
+      });
+
+      if (response.data.success) {
+        setPdfDetails({...pdfDetails, pdfUrl: response.data.data.fullUrl});
+        toast.success('PDF uploaded successfully!');
+      }
+    } catch (error) {
+      console.error('Error uploading PDF:', error);
+      toast.error('Failed to upload PDF');
+      setPdfFile(null);
+    } finally {
+      setUploadingPdf(false);
     }
   };
 
@@ -171,6 +278,8 @@ const AddCourses = () => {
       lectureUrl: "",
       lecturePreviewFree: false,
     });
+    setLectureFile(null);
+    setUploadSource("url");
   };
 
   const addPdf = () => {
@@ -186,6 +295,8 @@ const AddCourses = () => {
 
     setShowPdfPopup(false);
     setPdfDetails({ pdfTitle: "", pdfUrl: "" });
+    setPdfFile(null);
+    setPdfUploadSource("url");
   };
 
   const removePdf = (index) => {
@@ -542,7 +653,7 @@ const AddCourses = () => {
       {/* Lecture Popup */}
       {showLecturePopup && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-lg p-6 max-w-md w-full">
+          <div className="bg-white rounded-lg p-6 max-w-md w-full max-h-[90vh] overflow-y-auto">
             <h3 className="text-lg font-semibold mb-4">Add Lecture</h3>
             
             <div className="space-y-4">
@@ -557,15 +668,76 @@ const AddCourses = () => {
                 />
               </div>
 
+              {/* Upload Source Selection */}
               <div>
-                <label className="block text-sm font-medium mb-1">Video URL (YouTube) *</label>
-                <input
-                  type="url"
-                  value={lectureDetails.lectureUrl}
-                  onChange={(e) => setLectureDetails({...lectureDetails, lectureUrl: e.target.value})}
-                  className="w-full border rounded px-3 py-2"
-                  placeholder="https://www.youtube.com/watch?v=..."
-                />
+                <label className="block text-sm font-medium mb-2">Video Source *</label>
+                <div className="flex gap-4 mb-3">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="uploadSource"
+                      checked={uploadSource === "url"}
+                      onChange={() => {
+                        setUploadSource("url");
+                        setLectureFile(null);
+                      }}
+                      className="w-4 h-4"
+                    />
+                    <span className="text-sm">URL (YouTube)</span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="uploadSource"
+                      checked={uploadSource === "upload"}
+                      onChange={() => {
+                        setUploadSource("upload");
+                        setLectureDetails({...lectureDetails, lectureUrl: ""});
+                      }}
+                      className="w-4 h-4"
+                    />
+                    <span className="text-sm">Upload Video</span>
+                  </label>
+                </div>
+
+                {uploadSource === "url" ? (
+                  <input
+                    type="url"
+                    value={lectureDetails.lectureUrl}
+                    onChange={(e) => setLectureDetails({...lectureDetails, lectureUrl: e.target.value})}
+                    className="w-full border rounded px-3 py-2"
+                    placeholder="https://www.youtube.com/watch?v=..."
+                  />
+                ) : (
+                  <div className="space-y-2">
+                    <label className="flex-1 cursor-pointer block">
+                      <div className="flex items-center justify-center gap-2 border-2 border-dashed border-gray-300 rounded-lg p-4 hover:border-blue-500 hover:bg-blue-50 transition">
+                        <img src={assets.upload_area} alt="Upload" className="w-6 h-6" />
+                        <span className="text-sm text-gray-600">
+                          {uploadingVideo ? 'Uploading video...' : lectureFile ? lectureFile.name : 'Click to upload video'}
+                        </span>
+                      </div>
+                      <input
+                        type="file"
+                        accept="video/mp4,video/avi,video/mov,video/wmv,video/flv,video/mkv,video/webm"
+                        onChange={handleVideoFileChange}
+                        className="hidden"
+                        disabled={uploadingVideo}
+                      />
+                    </label>
+                    <p className="text-xs text-gray-500">
+                      Max 500MB. Formats: MP4, AVI, MOV, WMV, FLV, MKV, WebM
+                    </p>
+                    {lectureDetails.lectureUrl && (
+                      <div className="flex items-center gap-2 text-green-600 text-sm">
+                        <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                          <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                        </svg>
+                        Video uploaded successfully
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div>
@@ -595,7 +767,8 @@ const AddCourses = () => {
               <button
                 type="button"
                 onClick={addLecture}
-                className="flex-1 bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
+                disabled={uploadingVideo}
+                className="flex-1 bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed"
               >
                 Add Lecture
               </button>
@@ -609,6 +782,8 @@ const AddCourses = () => {
                     lectureUrl: "",
                     lecturePreviewFree: false,
                   });
+                  setLectureFile(null);
+                  setUploadSource("url");
                 }}
                 className="flex-1 bg-gray-300 text-gray-700 px-4 py-2 rounded hover:bg-gray-400"
               >
@@ -622,7 +797,7 @@ const AddCourses = () => {
       {/* PDF Popup */}
       {showPdfPopup && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-lg p-6 max-w-md w-full">
+          <div className="bg-white rounded-lg p-6 max-w-md w-full max-h-[90vh] overflow-y-auto">
             <h3 className="text-lg font-semibold mb-4">Add PDF</h3>
             
             <div className="space-y-4">
@@ -637,15 +812,76 @@ const AddCourses = () => {
                 />
               </div>
 
+              {/* PDF Source Selection */}
               <div>
-                <label className="block text-sm font-medium mb-1">PDF URL *</label>
-                <input
-                  type="url"
-                  value={pdfDetails.pdfUrl}
-                  onChange={(e) => setPdfDetails({...pdfDetails, pdfUrl: e.target.value})}
-                  className="w-full border rounded px-3 py-2"
-                  placeholder="/docs/material.pdf"
-                />
+                <label className="block text-sm font-medium mb-2">PDF Source *</label>
+                <div className="flex gap-4 mb-3">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="pdfUploadSource"
+                      checked={pdfUploadSource === "url"}
+                      onChange={() => {
+                        setPdfUploadSource("url");
+                        setPdfFile(null);
+                      }}
+                      className="w-4 h-4"
+                    />
+                    <span className="text-sm">URL</span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="pdfUploadSource"
+                      checked={pdfUploadSource === "upload"}
+                      onChange={() => {
+                        setPdfUploadSource("upload");
+                        setPdfDetails({...pdfDetails, pdfUrl: ""});
+                      }}
+                      className="w-4 h-4"
+                    />
+                    <span className="text-sm">Upload PDF</span>
+                  </label>
+                </div>
+
+                {pdfUploadSource === "url" ? (
+                  <input
+                    type="url"
+                    value={pdfDetails.pdfUrl}
+                    onChange={(e) => setPdfDetails({...pdfDetails, pdfUrl: e.target.value})}
+                    className="w-full border rounded px-3 py-2"
+                    placeholder="/docs/material.pdf"
+                  />
+                ) : (
+                  <div className="space-y-2">
+                    <label className="flex-1 cursor-pointer block">
+                      <div className="flex items-center justify-center gap-2 border-2 border-dashed border-gray-300 rounded-lg p-4 hover:border-green-500 hover:bg-green-50 transition">
+                        <img src={assets.upload_area} alt="Upload" className="w-6 h-6" />
+                        <span className="text-sm text-gray-600">
+                          {uploadingPdf ? 'Uploading PDF...' : pdfFile ? pdfFile.name : 'Click to upload PDF'}
+                        </span>
+                      </div>
+                      <input
+                        type="file"
+                        accept="application/pdf"
+                        onChange={handlePdfFileChange}
+                        className="hidden"
+                        disabled={uploadingPdf}
+                      />
+                    </label>
+                    <p className="text-xs text-gray-500">
+                      Max 50MB. Format: PDF
+                    </p>
+                    {pdfDetails.pdfUrl && (
+                      <div className="flex items-center gap-2 text-green-600 text-sm">
+                        <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                          <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                        </svg>
+                        PDF uploaded successfully
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
 
@@ -653,7 +889,8 @@ const AddCourses = () => {
               <button
                 type="button"
                 onClick={addPdf}
-                className="flex-1 bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700"
+                disabled={uploadingPdf}
+                className="flex-1 bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 disabled:bg-gray-400 disabled:cursor-not-allowed"
               >
                 Add PDF
               </button>
@@ -662,6 +899,8 @@ const AddCourses = () => {
                 onClick={() => {
                   setShowPdfPopup(false);
                   setPdfDetails({ pdfTitle: "", pdfUrl: "" });
+                  setPdfFile(null);
+                  setPdfUploadSource("url");
                 }}
                 className="flex-1 bg-gray-300 text-gray-700 px-4 py-2 rounded hover:bg-gray-400"
               >

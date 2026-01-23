@@ -408,8 +408,16 @@ export const getCourseContent = async (req, res) => {
 // Enroll student in a course
 export const enrollCourse = async (req, res) => {
     try {
-        const { courseId } = req.body;
+        const { courseId, transactionId } = req.body;
         const userId = req.userId;
+
+        // Validate transaction ID
+        if (!transactionId || transactionId.trim() === '') {
+            return res.status(400).json({
+                success: false,
+                message: "Transaction ID is required",
+            });
+        }
 
         // Check if course exists
         const course = await Course.findById(courseId);
@@ -439,10 +447,12 @@ export const enrollCourse = async (req, res) => {
             0
         );
 
-        // Create enrollment
+        // Create enrollment with transaction ID
         const enrollment = new Enrollment({
             student: userId,
             course: courseId,
+            transactionId: transactionId.trim(),
+            paymentStatus: "pending",
             progress: {
                 completedLectures: [],
                 lecturesCompleted: 0,
@@ -459,7 +469,7 @@ export const enrollCourse = async (req, res) => {
 
         res.json({
             success: true,
-            message: "Successfully enrolled in course",
+            message: "Payment submitted successfully. Your enrollment will be verified within 24 hours.",
             data: enrollment,
         });
     } catch (error) {

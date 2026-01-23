@@ -7,6 +7,7 @@ import humanizeDuration from "humanize-duration";
 import Footer from "../../components/student/Footer";
 import YouTube from 'react-youtube'
 import api from "../../utils/api";
+import PaymentModal from "../../components/PaymentModal";
 
 const CourseDetails = () => {
   const navigate = useNavigate();
@@ -18,6 +19,7 @@ const CourseDetails = () => {
   const [enrollLoading, setEnrollLoading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [showRatingModal, setShowRatingModal] = useState(false);
   const [userRating, setUserRating] = useState(null);
   const [ratingForm, setRatingForm] = useState({ rating: 0, comment: "" });
@@ -192,16 +194,27 @@ const CourseDetails = () => {
       return;
     }
 
+    // Show payment modal
+    setShowPaymentModal(true);
+  };
+
+  // Handle payment submission
+  const handlePaymentSubmit = async (transactionId) => {
     setEnrollLoading(true);
     try {
-      const response = await api.post("/courses/enroll", { courseId: id });
+      const response = await api.post("/courses/enroll", { 
+        courseId: id,
+        transactionId: transactionId 
+      });
       if (response.data.success) {
-        alert("Successfully enrolled in the course!");
+        setShowPaymentModal(false);
+        alert("Payment submitted successfully! Your enrollment will be verified within 24 hours.");
         setIsAlreadyEnrolled(true);
       }
     } catch (error) {
       if (error.response?.data?.message === "Already enrolled in this course") {
         setIsAlreadyEnrolled(true);
+        setShowPaymentModal(false);
       } else {
         alert("Error enrolling in course: " + (error.response?.data?.message || error.message));
       }
@@ -252,6 +265,15 @@ const CourseDetails = () => {
 
   return courseData ? (
     <>
+      {/* Payment Modal */}
+      <PaymentModal
+        isOpen={showPaymentModal}
+        onClose={() => setShowPaymentModal(false)}
+        onSubmit={handlePaymentSubmit}
+        courseName={courseData.courseTitle}
+        coursePrice={courseData.coursePrice}
+      />
+      
       <div className="flex md:flex-row flex-col-reverse gap-10 relative items-start justify-between md:px-36 px-8 md:pt-30 pt-20 text-left">
         <div className="absolute top-0 left-0 w-full h-section-height -z-10 bg-gradient-to-b from-cyan-100/70"></div>
         <div className="max-w-xl z-10 text-gray-500">

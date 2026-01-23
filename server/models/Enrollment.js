@@ -37,6 +37,24 @@ const enrollmentSchema = new mongoose.Schema(
             type: Date,
             default: Date.now,
         },
+        transactionId: {
+            type: String,
+            default: null,
+        },
+        paymentStatus: {
+            type: String,
+            enum: ["pending", "verified", "rejected"],
+            default: "pending",
+        },
+        paymentVerifiedAt: {
+            type: Date,
+            default: null,
+        },
+        paymentVerifiedBy: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "User",
+            default: null,
+        },
     },
     { timestamps: true }
 );
